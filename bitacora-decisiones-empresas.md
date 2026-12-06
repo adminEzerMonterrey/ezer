@@ -3452,3 +3452,458 @@ bajaron del evento (`Eventos donde se bajo`).
   Antes de borrarlos, buscar su nombre en los blueprints de Make (A-5 usa el rollup vigente
   `Correo del contacto principal`, no el obsoleto).
 - Borrar `ZZ PRUEBA S2A Uno/Dos` junto con los datos de `ZZ PRUEBA S10` cuando Ethan revise el `.ics`.
+
+---
+
+## D-067 · Prueba de punta a punta con envíos reales (13-oct) y el registro del sitio caído
+
+**13 de octubre de 2026.** Recorrido completo de Empresas (E-1 → E-25) y Asociaciones (A-1 → A-7) con
+envíos **reales**: formulario del sitio, Calendly (3 citas, canceladas al final) y los cuatro
+formularios de Fillout (E-4, E-7, E-8, E-9) más A-4. Evento `reczDgivCldcdBttG` *"ZZ E2E 13oct · Pintemos
+la Escuela"* (folio `COT-20261013-BTTG`) y asociación `recMBnpncYMgBGqfH` *"ZZ E2E 13oct Asociacion"*.
+Todos los escenarios corrieron sin error.
+
+**Falla en producción encontrada.** `api/interest.js` y `api/course-interest.js` mandaban el correo SMTP
+**antes** del webhook de E-1. Gmail rechaza la contraseña (`535 BadCredentials`), la función truena y
+el registro **nunca llega a Make**; el sitio igual muestra "¡Solicitud Enviada!". Los leads sí quedan en
+Supabase (`interest_leads`). Última corrida de E-1 antes de hoy: 9-oct. **Corrección (local, falta
+desplegar):** el correo va en su propio try/catch y el webhook sale siempre. Falta además renovar la
+contraseña de aplicación `SMTP_PASS` en Vercel y recuperar de Supabase los registros desde el 9-oct.
+
+**Otros hallazgos.**
+- E-13 sigue desactivado a propósito (D-064). Se encendió por error y se volvió a apagar.
+- Los escenarios A-* siguen apagados; cada uno se encendió solo para su corrida.
+- La cuenta de Calendly muestra las citas en hora de Nueva York (America/New_York).
+- Fillout conserva respuestas de un intento anterior al recargar (E-8 duplicó texto); en uso real no
+  afecta, pero conviene saberlo al capacitar.
+
+---
+
+## D-068 · Prueba manual de Empresas de punta a punta y simplificación para el equipo (15-oct)
+
+**15 de octubre de 2026.** Ethan recorrió E-1 → E-23 a mano con *Prueba Manual Industrias* (evento
+`recEjqiulRiKmuxHG`, folio `COT-20261015-UXHG`). Todo corrió; el evento terminó en **10 Cerrado**.
+Criterio que guió los cambios: el equipo son señoras de ~70 años, así que cada aviso dice solo lo
+esencial y cada acción se hace en una ficha mínima a la que se llega con un botón.
+
+### Cambios
+- **Recuadro "PASO A PASO"** eliminado de todos los avisos: la fórmula `Pasos siguiente fase` quedó en `''`.
+  Cada aviso trae sus propios "Siguientes pasos" (2–3 renglones).
+- **Fichas simples en *Empresas — Panel*** (página de detalle editable + lista filtrada). Los avisos ligan
+  directo al evento: `airtable.com/appZA6fc9TRQz2upb/<pag detalle>/<recordId>`.
+
+| Acción | Detalle | Lista | Aviso que liga |
+|---|---|---|---|
+| Enviar cotización | `pagwXXIfb6q2QkzXz` | `pagdwFSPpCA0XJyAm` | E-4 (fase 03) |
+| Confirmar pago | `pagBJ7kWDNuF6kSiJ` | `pagsH2VTdZ8KEOoaP` | E-9 |
+| Elegir asociación (con sugerencias y brief) | `pagMEIGbt6evikF6g` | `pagfkPo40HC36Xf3G` | E-11, E-12 |
+| Datos de la segunda reunión | `pagEQ7kZnJ64AUgGd` | `pagKzXcHaazqENcSR` | E-14, E-15 |
+| Confirmar la jornada | `pagqg4cHJ50ZpQM3Z` | `pagpufkvpYirjSUZA` | E-19 |
+| Cierre del evento | `pagaapVd6uOjKLytj` | `pagQhPu9OmMhegAtP` | E-20, E-21, E-22, E-23 |
+
+- **Campos de solo lectura** para esas fichas: Evento, Empresa, Contacto, Fecha, Monto a recibir,
+  Asociación, Segunda reunión, Asociaciones sugeridas, Lo que pide la empresa, Teléfono del contacto.
+- **Horario por listas** (cada 30 min): `Hora de inicio` / `Hora de término`; `Horario del evento` pasó a
+  fórmula (mismo nombre). Curso: `Día del curso` + `Hora de inicio/término del curso`; `Fecha del curso` y
+  `Fin del curso` son fórmulas (+6 h a UTC). Los dateTime viejos guardaban en GMT y daban horas mal
+  (curso a las 2:30 a. m.). `Firma calendario`, E-15 y E-16 usan los campos nuevos.
+- **E-7:** el contador (copiado) factura en el SAT y sube la evidencia con el botón.
+- **E-16:** nuevo aviso interno "Invitación de calendario enviada/actualizada"; el curso usa hora de término real.
+- **E-20:** corre cada hora y sale **8 h antes del inicio**; nuevo correo a la empresa "¡Hoy/Mañana es su jornada!".
+- **E-22:** la asociación también recibe botón **Ver las fotos**.
+
+### Pendientes
+- **Fichas técnicas del catálogo:** 56 en Word, una por evento. Ethan las sube a Drive (convertidas a
+  Google Docs); E-14 copiará la base al evento y E-15 mandará el PDF editado. Requiere campo único
+  *Evento del catálogo*.
+- Razón social del titular en E-8 ("EZER A.B.P." vs Encuentro Mundial de Valores A.B.P.).
+- Limitar *Asociación asignada* a organizaciones tipo Asociación.
+- Borrar datos de prueba: evento `recEjqiulRiKmuxHG` y su duplicado `recICg0qpn5dWGe1H` (GE1H), org
+  `recwZuqYFPbppLLIf`, voluntario, 3 feedbacks, sugerencias de match, carpetas de Drive; y la sugerencia
+  huérfana `COT-20261015-AKDH`.
+
+## D-069 · Rediseño del flujo de Empresas: varios eventos, match preliminar y tres reuniones (28-oct)
+
+### Decisiones de Ethan
+- **Fillout de captura (`tPVivQZG99us`, lo lee E-4):** una sola página, eventos antes que datos de la
+  empresa, "Eventos que le interesan" + "Eventos seleccionados", fecha opcional + nota, municipio múltiple,
+  notas tras voluntarios, sin número de jornadas, duración igual que el formulario de Asociaciones,
+  curso de interés + fecha, "¿Qué no le interesó?", notas especiales del equipo. Todo en español.
+  Mover campos (no recrearlos) para conservar IDs que mapea E-4.
+- **Cotización:** un PDF por cada evento seleccionado en la primera reunión, todos en un correo.
+- **Match preliminar:** concurrente con la cotización, por evento, propuesto por la IA de Make, sin avisar
+  a empresa ni asociación. Columnas: descripción de lo que cumple/no cumple, % de similitud, asociación
+  recomendada, características del match, revisión. Los correos internos posteriores piden llenarlo.
+- **Segunda reunión** (Calendly ya existe): se confirman los eventos; invitación con liga a interfaz de
+  Airtable del perfil de la empresa (qué se desarrolla, observación, fecha preferida).
+- **Orden "Evento(s) confirmado(s) · Cuota de recuperación VC-001":** folio por empresa, consecutivo desde
+  001, puede traer varios eventos. **Factura y pago por evento**, referenciando el folio.
+- **Sin pago confirmado no hay match oficial.** Tras el pago se avisa la asociación y hay **tercera reunión**
+  (Calendly nuevo, por crear) para explicar la ficha técnica.
+- **Correos a la empresa:** todos con CC a admin@ezer.org.mx. Bienvenida con los mismos videos de
+  Asociaciones. Correo "preparando cotización": lista solo los seleccionados y cierra con "Estamos atentos
+  a tu confirmación, y cualquier duda que puedan tener."
+- **Repetir evento:** formulario interno que llena el equipo EZER, precargado con el evento anterior y
+  editable (lugar, asociación, etc.); crea evento nuevo ligado a la misma organización y folio nuevo;
+  match preliminar se repite (la asociación anterior como recomendada si no cambió).
+- **Sensibilización:** flujo aparte con su propio Calendly; pendiente catálogo de cursos.
+
+### Pendientes
+- Liga de la presentación para el correo interno 02 (Ethan aún no la tiene).
+- Catálogo de cursos de sensibilización.
+
+## D-070 · Paso 1 de D-069: Fillout de captura en una sola página (4-nov)
+Formulario `tPVivQZG99us` (Fillout ahora es Zite), versión publicada 170357564 (revertir a 170355484 si hace falta).
+- Una sola página, eventos primero. Ninguna pregunta se recreó; todos los IDs viejos se conservan.
+- Nuevas: Eventos seleccionados `ZQqZpUvobb9w3SNN98m72F` (obligatoria, lista), Curso de interés
+  `LfrhMvSoqCF75mstxBcDXg` (A–I), Fecha del curso `SkQDqXSJ7kW5eKwNr3GXcb`, Nota sobre la fecha
+  `jLztqV5K9hGJi5dTBRYbJz`, Notas sobre voluntarios `UyiE7iZQa83MxaXL8pq99V`, Qué no le interesó
+  `twS59JsZuah2V6nm7SpwiD`, Notas especiales del equipo `JLJ7CnAyexiwKb8ugzEB5s`.
+- Municipio del evento `46M9pA3kBTJ9fFKajkLRKs` pasa a checkboxes (llega como lista).
+- Duración con horas aprox. (4/4/8/+8, confirmado por Ethan); valor interno sin cambio.
+- Opcionales: Eventos que le interesan, ¿Incluye curso?, Nombre del evento. **Nombre del evento `1W9c` y
+  Número de jornadas quedan ocultos, llegan vacíos** → E-4 debe tomar el evento de Eventos seleccionados (paso 2).
+- Nuevas ligas de Calendly (3 de empresa, 2 de asociación, sensibilización) recibidas el mismo día.
+
+## D-071 · Paso 2: Airtable + E-4 multi-evento y filtros de Calendly renombrados (4-nov)
+- **Campos nuevos.** Eventos: Eventos seleccionados `fld5UAzOBdV2QMVfd`, Municipios posibles `fldX9d3HxgGPKRi4R`,
+  Nota sobre la fecha `fldPP57a78BakJsIY`, Notas sobre voluntarios `fldtojRF6SGjtcbO5`, Curso de interés
+  `fldR4vZ9IgB4QDqyJ`, Fecha tentativa del curso `fldrV3fJLiO2SSpG5`. Organizaciones: Qué no le interesó
+  `fldZ6CJteowtM0Fct`, Notas especiales del equipo `fldFhxjow513pHpRt`.
+- **E-4 (6134761).** El evento sale del primer "Eventos seleccionados". Municipio = primero de la lista; documentos usan todos.
+  En la primera captura crea un registro de Eventos por cada evento seleccionado adicional (misma organización,
+  fase 03, sin documentos todavía: eso es el paso 5). Correo interno lista los seleccionados.
+- **Calendly renombrado por Ethan.** Filtros con nombre exacto (`text:equal` sobre `trim(name)`):
+  E-2 = "Ezer Voluntariado Corporativo (Empresas)"; E-14 = "Ezer Voluntariado Corporativo (Empresa 2nda Reunión)";
+  A-3 = "Ezer Voluntariado Corporativo (Asociaciones)" (antes excluía todo lo que dijera "(Empresas)", lo que con
+  los nombres nuevos habría metido 2ª/3ª reunión de empresa y curso a A-3).
+  Sin escenario aún: Empresa 3era Reunión, Asociación 2nda Reunión, Curso Sensibilización (ninguno los procesa).
+- **No renombrar los tipos de evento en Calendly** sin cambiar estos filtros.
+
+## D-072 · Make sin operaciones (4-nov): M-1 se comía el plan
+- La organización Make quedó en **pausa** (10,090 / 10,000 ops desde el reinicio del 30-oct; siguiente reinicio 30-nov).
+  Nada corre hasta comprar operaciones o subir plan.
+- **M-1 gastó 11,846 ops.** Su filtro compara `{Eventos de interés} & ''` contra `Intereses sincronizados`, pero
+  Airtable entrecomilla las opciones con coma ("Niños, Día del Niño EZER") al convertir a texto → nunca coinciden →
+  cada hora reprocesaba las mismas 20+20 organizaciones con iterador y 3 búsquedas por evento.
+  Fix: `SUBSTITUTE(... & '', '"', '')` en ambas ramas. Pendiente confirmar en la primera corrida tras reactivar.
+- Piso fijo: ~11 escenarios por horario cada hora (E-5, E-10, E-11, E-12, E-15, E-16, E-20, E-25, M-2, M-3, M-4)
+  cuestan ≥1 op por corrida aun sin trabajo ≈ 8,000 ops/mes solos. Con plan de 10k no alcanza.
+- **Horario (decisión de Ethan, 4-nov):** los 12 escenarios por intervalo (E-5, E-10, E-11, E-12, E-15, E-16, E-20,
+  E-25, M-1, M-2, M-3, M-4) corren **cada hora, lunes a viernes, 9:00–14:00** (zona de la org: America/Mexico_City).
+  ≈ 6 corridas/día × 22 días × 12 ≈ 1,600 ops/mes de piso. M-1 queda **desactivado** con el filtro ya corregido.
+- E-20 tiene **352 ejecuciones incompletas** (DLQ) — revisar antes de reactivar.
+- **E-20 (352 incompletas):** cada hora del 30-oct al 1-nov terminó en WARNING (3 ops). Causa probable: la carpeta de
+  fotos (ruta 1, manejador Break) fallaba con el evento demo "ZZ DEMO E-25" (carpeta Drive inexistente); el Break
+  detenía el paquete, nunca se marcaba "Aviso del día enviado" y se repetía cada hora. Fix: manejadores 904/905 → Ignore.
+  Las 352 incompletas se borran a mano en Make (NO reintentar: reenviarían correos).
+
+## D-073 · Paso 3 (parte 1): correos a la empresa (4-nov)
+- **E-1 bienvenida:** dos botones de video (los mismos de A-1), CC admin@ezer.org.mx, liga Calendly nueva
+  `empresa-1era-reunion?utm_content=<evento>` (la vieja `reunion-de-voluntariado-corporativo` quedó rota al renombrar).
+- **E-4 "Estamos preparando su cotización":** lista solo los Eventos seleccionados, cierre "Estamos atentos a tu
+  confirmación, y cualquier duda que puedan tener.", CC admin@ezer.org.mx.
+- **A-1:** liga Calendly `asociaciones-1era-reunion` (antes `...-clone`).
+- **Airtable `Liga segunda reunion`:** ahora apunta a `empresa-2nda-reunion`.
+- Pendiente: CC admin en el resto de correos a la empresa y revisar ligas viejas de Calendly en E-3 / A-2.1.
+- **CC admin@ezer.org.mx (4-nov)** en los correos a la empresa de E-1, E-2 (ambas ramas), E-3, E-4, E-6, E-14, E-16
+  (invitación y cancelación), E-17, E-19, E-20, E-22, E-23 (con y sin foto), E-24, E-25 (empresa cancela, EZER
+  cancela, asociación se baja). E-3 además pasó a la liga `empresa-1era-reunion`.
+  **Diferidos a propósito** (se rehacen en pasos 5/7/9 y ahí se les pone CC): E-5, E-7, E-8, E-9, E-10, E-12.
+- Al guardar E-20 su cola de 352 incompletas quedó en 0.
+
+## D-074 · Paso 4: botones en el correo interno 02 (4-nov)
+- Config › nuevo campo **Liga presentación reunión** `fldVLX3ynSCsJD7iK` (url). E-2 lee Config (módulo 30, 1 op más por reserva).
+- Correo interno "Una empresa agendó su reunión" y el de "empresa conocida" llevan sección **Para la reunión**:
+  botón **Abrir la presentación** (solo si el campo de Config tiene liga) y **Página de Voluntariado** (ezer-eventos.vercel.app).
+- Pendiente: Ethan pega la liga de la presentación en Config.
+
+## D-075 · Airtable sin API este mes: Make apagado completo (4-nov)
+
+Airtable respondió 429 *"API billing plan limit exceeded"* (límite mensual del plan). Make usa esa misma
+API, así que por indicación de Ethan se **apagaron los 42 escenarios activos** (lista en memoria
+`escenarios_apagados_4nov`). M-1 ya estaba apagado. Las pruebas del rediseño D-069 quedan en espera.
+
+Mientras tanto: **E-5** lleva CC a admin@ezer.org.mx en el correo a la empresa. E-5 ya trabaja por
+registro de evento, así que con los registros hermanos que crea E-4 sale **una cotización por evento
+seleccionado**; falta que E-4 genere la cotización/convenio/carpeta de cada registro hermano (paso 5).
+
+## D-076 · Paso 6: match preliminar y oficial (4-nov)
+
+**Airtable · Sugerencias de match** (campos nuevos): `Tipo de match` (Preliminar/Oficial) flduenmezl5a6JSx8,
+`% de similitud` fldsceXLOc5k0jdIZ, `Lo que cumple` fld7VuhvZtt2iZJNq, `Lo que no cumple` fld7fqTUEs1CMX9hI,
+`Recomendada` ⭐ fldUTEITnGBssm2V7, `Revisión` (Por revisar/Aprobada/Descartada) fld24X6YWl0MStlYO,
+`Notas de revisión` fldU9z6wJQRNtg9t8, `Características del match` fldNnBsKuOSWU96RC.
+
+**E-11 (6385406):**
+- Corre **preliminar** en fase 04/05 (junto con la cotización) y **oficial** solo en fase 06 (pago
+  confirmado). El texto de `Sugerencias de asociación` empieza con MATCH PRELIMINAR / MATCH OFICIAL; el
+  disparador de 06 busca que no diga OFICIAL, así que al pagar se borra el preliminar y se recalcula.
+- Cada sugerencia nace con Tipo y Revisión = Por revisar; la de mayor score se marca Recomendada.
+- Aviso interno del preliminar: dice que no se avisó a empresa ni asociación y pide llenar Revisión.
+  Nunca escribe a la empresa ni a la asociación.
+- Pendiente: la revisión del preliminar se pierde al recalcular el oficial (se borra y se crea de nuevo).
+
+## D-077 · Revisión conservada, paso 5 y Make reactivado (4-nov)
+
+- **E-11 conserva la revisión:** ya no borra y recrea todo. Solo borra sugerencias sin revisar (Revisión vacía
+  o "Por revisar" y sin notas); las demás se **actualizan** con `airtable:upsertRecord`, buscando el ID por
+  la clave `Clave match` (Sugerencias, fldOadMGb9mGvvjLp) que sube a Organizaciones como rollup
+  `Claves match` (fld4LBPZFM2L5qvur). Revisión vacía = pendiente. Lista y Recomendada se filtran por Tipo.
+- **Paso 5 (E-4):** cada evento adicional ahora tiene carpeta de Drive, cotización y convenio propios
+  (módulos 52–55), con su folio. El curso de sensibilización solo se cobra en el primer evento
+  (adicionales: Incluye curso = No, total $20,000).
+- **Make:** reactivados los 41 escenarios (ZZ y M-1 siguen apagados).
+- Prueba: el envío en cola de N04 corrió con la versión vieja de E-4 (3 registros sin documentos). Se
+  borraron esos 3 y se limpiaron los documentos de recfO2UFl5CnCqhDO para reenviar el formulario.
+
+## D-078 · Pruebas del 4-nov (pasos 5 y 6)
+
+Registro de prueba recfO2UFl5CnCqhDO (ZZ PRUEBA S10 Empresa), correo sistemas+n04@.
+
+| Prueba | Resultado |
+|---|---|
+| E-4 con 4 eventos seleccionados + curso | ✅ 1 principal (COT-0003, con curso) + 3 adicionales (COT-0007/0008/0009, sin curso), cada uno con carpeta, cotización y convenio |
+| E-11 preliminar (fase 04) | ✅ 5 sugerencias Preliminar, Lo que cumple/no cumple, 1 Recomendada |
+| E-11 oficial (fase 06) conserva revisión | ❌→✅ Fallo: `split` de Make descarta el primer elemento vacío y no encontraba la sugerencia previa (creaba duplicado). Fix: anteponer "@" al texto. Re-prueba: la Aprobada pasa a Oficial con su nota, sin duplicados |
+| E-5 cotización de un evento adicional (COT-0007) | ✅ PDF a Drive, fase 05, fecha de envío; correo a la empresa con CC admin |
+
+ZZ banco IML quedó con un blueprint de prueba de Airtable y apagado.
+
+## D-079 · Horario de Make: todo entre 9:00 y 15:00 (5-nov)
+
+Por indicación de Ethan, todo lo programado corre L-V dentro de 9:00–15:00 (MX).
+- 13 escenarios por intervalo (E-5, E-10, E-11, E-12, E-15, E-16, E-20, E-25, M-1, M-2, M-3, M-4, O-1): ventana 09:00–15:00.
+- Hora fija fuera de rango corregida: E-19 08:00 → 09:00; E-3 y E-6 15:00 → 14:30.
+- Ya estaban dentro: A-0.1, A-1, A-2.1, A-2.2, A-5, A-6 (lunes 10–11), A-4.1 9:00, A-7.1 9:30, E-17 9:00, E-22 10:00, E-23 10:30, E-24 11:00.
+
+## D-080 · Pasos 7 y 8: segunda reunión antes del pago y orden VC (5-nov)
+
+**Flujo nuevo:** cotización(es) → **2ª reunión** (confirmar eventos) → **orden VC** → datos fiscales / recibo /
+pago **por evento** citando el folio → (paso 9) asociación + 3ª reunión.
+
+**Airtable**
+- Tabla nueva **Órdenes** `tbliR8XAhpi4K7jL0`: Número (autonumber), **Folio** `VC-001` (fórmula, consecutivo
+  global), Organización, Eventos, Fecha de la orden, Orden enviada, Notas, Total cuota de recuperación (rollup).
+- Eventos: `Confirmado en 2ª reunión` fldZYKIbDSInTLCSB (lo marca el equipo), `Folio orden` fldXkflE4lmT6WXhT.
+- Organizaciones: `Generar orden VC` fld4a6H1NNRE2IsoV (botón del equipo).
+
+**Make**
+- **E-26 nuevo (6910461)** cada hora L-V 9–15: empresa con `Generar orden VC` → junta sus eventos confirmados
+  sin orden → crea la orden → correo a la empresa "Evento(s) confirmado(s) · Cuota de recuperación VC-0xx"
+  (CC admin) con tabla por evento, total y liga de **datos fiscales por evento** → aviso interno → apaga casilla.
+  Sin eventos confirmados: aviso interno y apaga casilla.
+- **E-5:** el botón principal ahora es **Agendar segunda reunión** (Liga segunda reunion); se quitó
+  "Confirmar nuestro evento" (los datos fiscales llegan con la orden). Aviso interno explica los pasos nuevos.
+- **E-14:** la 2ª reunión ya no exige asociación; empareja por utm o por correo en fase 04/05. Correo a la
+  empresa explica que se confirman eventos; aviso interno con botón **Abrir perfil de la empresa** y pasos
+  (marcar Confirmado en 2ª reunión → Generar orden VC).
+- **E-7/E-8/E-9/E-10** (agente): CC admin en el correo a la empresa y " · Orden VC-xxx" junto al folio cuando
+  existe. E-8/E-10: textos de "después del pago" alineados a la 3ª reunión.
+
+**Prueba:** E-26 con ZZ PRUEBA S10 → **VC-001** con COT-0003 + COT-0007, total $95,000 ✅. (VC-001 lo consumió
+la prueba; para arrancar producción en VC-001 hay que recrear la tabla Órdenes o aceptar que empiece en VC-002.)
+**Pendiente paso 9:** E-12 todavía ofrece la "segunda reunión" tras elegir asociación; debe ser la 3ª.
+
+## D-081 · Colores: etapas y columnas 🟩 equipo / 🟦 sistema; pruebas de punta a punta (5-nov)
+
+**Colores de Fase** (navegador, Browser 2): 01 gris · 02 azul claro · 03 cian · 04 turquesa · 05 amarillo ·
+06 verde · 07 morado · 08 naranja · 09 verde oscuro · 10 gris oscuro · Inactivo gris claro · Cancelado rojo.
+
+**Columnas:** Airtable no colorea encabezados, así que se puso prefijo a TODAS las columnas de Eventos,
+Organizaciones, Contactos, Recibos, Sugerencias de match y Órdenes: **🟩 = lo llena/marca el equipo** (114),
+**🟦 = lo llena el sistema** (197). Mapa: `respaldos-make/mapa_renombres_D081.json`. Las demás tablas
+(Config, Catálogo, Intereses, Folios, etc.) no cambiaron. Make se actualizó en los 6 grupos por agentes
+(instrucciones en `respaldos-make/instrucciones_D081_make.md`); escrituras por `fld…` no cambian.
+
+**Pruebas (todas con ZZ PRUEBA S10, después del renombrado):**
+| Prueba | Resultado |
+|---|---|
+| Humo: 19 programados de Empresas/M (E-3, E-5, E-6, E-10, E-11, E-12, E-15…E-17, E-19, E-20, E-22…E-26, M-2…M-4) | ✅ 18 éxito; E-20 con advertencia (manejador Ignore de carpeta de fotos) |
+| E-11 preliminar (COT-0008, fase 04) | ✅ 5 sugerencias, Recomendada, sort por 🟦 Score |
+| E-5 cotización COT-0008 | ✅ fase 05 + PDF |
+| E-26 orden con COT-0008 + COT-0009 | ✅ VC-002 $40,000, sin repetir eventos de VC-001 |
+| E-10 pago → 06 y E-11 oficial | ✅ |
+| E-12 avisar asociación | ✅ (sigue ofreciendo "2ª reunión": paso 9) |
+| E-4 (repetición del formulario del 4-nov) | ✅ principal + adicionales COT-0010/0011… con documentos y **meses de interés** |
+| E-7 / E-9 (repetición 28-oct) | ✅ recorrido completo (9 y 6 ops) |
+| E-2 / E-14 (repetición 28-oct) | ⚠️ se detienen en el filtro por nombre de tipo de Calendly (citas viejas); requieren cita real |
+
+**Bug corregido:** E-4 no copiaba `Meses de interés` a los eventos adicionales (match salía "mes ✗").
+**No probados (requieren envío humano o mandan correos reales):** E-1, E-2, E-14, E-18, E-21, E-8 (formulario
+de recibo), A-0…A-7, X-1. O-1 sigue marcado inválido en Make (ya lo estaba).
+**Estado final:** TODOS los escenarios apagados por indicación de Ethan.
+
+## D-082 · Pendientes de D-081 (5-nov)
+
+- **O-1 (6812234):** blueprint rehecho con metadatos estándar y manejadores de error; Make ya no lo marca
+  inválido. En la corrida de verificación hubo un 422 al escribir un consecutivo, pero no quedó ninguna
+  organización con Tipo y sin consecutivo. Sigue apagado (así estaba). Limitación conocida: si un Tipo no
+  tiene ningún consecutivo previo, la búsqueda del módulo 2 no regresa nada y no asigna el primero.
+- **Limpieza:** borrados los 7 eventos de prueba (COT-0003, 0007–0012), sus 15 sugerencias de match y las
+  órdenes de prueba. Quedan carpetas/documentos de Drive de esas pruebas (borrar a mano si se desea).
+- **Folio VC:** el autonumber ya consumió 1 y 2 en pruebas; la fórmula `🟦 Folio` resta 2, así que la primera
+  orden real sale **VC-001**.
+- **E-12:** se cambia la invitación de la 2ª reunión por la **3ª reunión (ficha técnica)**,
+  calendly …/empresa-3era-reunion, con CC admin.
+
+## D-083 · Paso 9: después del pago — aviso a la asociación y tercera reunión (5-nov)
+
+- **Airtable:** Eventos `🟦 Fecha tercera reunion` (fldSlnlv4pHmLbBed).
+- **E-14 (6410235)** ahora atiende dos tipos de Calendly: "(Empresa 2nda Reunión)" y "(Empresa 3era Reunión)"
+  (variable `cual`). 3ª: busca por utm o por correo en fase 06/07/08, guarda la fecha en Fecha tercera reunion,
+  correo a la empresa "Su reunión de ficha técnica quedó confirmada" (CC admin) y aviso interno con botón
+  "Llenar datos de la reunión" → marcar Generar ficha tecnica. Cancelación borra la fecha correcta.
+- **E-12 (6386121):**
+  - **Candado de pago:** solo avisa si la fase es 06/07/08. Ruta nueva "asociación asignada SIN pago": aviso
+    interno "Todavía no hay pago confirmado: no se avisó a nadie" y apaga la casilla Avisar.
+  - Correo a la empresa: invita a la **3ª reunión** (empresa-3era-reunion?utm_content=id) con CC admin.
+  - **Correo nuevo a la asociación** ("¡Buenas noticias! Una empresa realizará una jornada con ustedes"),
+    a TODOS sus correos válidos (el campo junta varios con coma en 42 asociaciones → split), botón a
+    asociacion-2nda-reunion.
+- **No probado en vivo:** probarlo manda correo real a una asociación; hacerlo con una asociación ZZ cuyo correo
+  sea nuestro. Calendly de la 2ª reunión de asociación todavía no tiene escenario que la escuche (A-3 solo
+  atiende la 1ª).
+
+## D-084 · Segunda reunión de la asociación en A-3 (5-nov)
+
+- Eventos: `🟦 Fecha reunion asociacion` (fldUrlrugK1sLFiw2).
+- **A-3 (5723295):** router nuevo tras obtener el evento de Calendly. Ruta A = 1ª reunión sin cambios. Ruta B =
+  tipo "Ezer Voluntariado Corporativo (Asociación 2nda Reunión)": busca el evento por utm (id del evento) o por
+  correo de la asociación en fase 06/07/08; guarda la fecha; confirmación a la asociación; **aviso interno**
+  "La asociación agendó su reunión" (botón Abrir el evento); aviso interno si no se encuentra el evento; si
+  cancela, borra la fecha (si coincide) y **aviso interno** con la liga para reagendar.
+- Revisar en la prueba: borrado con null, y que el webhook de A-3 reciba cancelaciones. La ruta de la 1ª reunión
+  no distingue cancelaciones (ya era así antes).
+- Todos los escenarios (46) apagados.
+
+## D-085 · Firma de correo, avisos con secciones y orden VC por evento (16-nov)
+
+- **Firma:** imagen `public/firma-correo.jpg` (https://ezer-eventos.vercel.app/firma-correo.jpg) al final de los
+  correos de E-1, E-4, E-5, E-14, E-26 y de los 5 correos de la página (`api/*.js`). Faltan los demás escenarios.
+- **Avisos internos 2/20, 3/20, 4/20 y 5/20:** misma estructura (Qué pasó · Qué tienes que hacer · secciones
+  numeradas con sus botones · un solo botón a Airtable · Lo que sigue · firma). Asunto `Empresa - N/20 - …`.
+- **Páginas simples de Airtable:** 2/20 abre `Enviar cotización · Detalle` (pagwXXIfb6q2QkzXz). Página nueva
+  `Confirmar eventos · 2ª reunión` (pagKG3F7cDKq3lfSn, tabla Organizaciones; lista pag1NtTMbApC9psep en Empresas —
+  Panel): eventos de la empresa con `Confirmado en 2ª reunión` + fecha, y `Generar orden VC`. La usa E-14 (4/20).
+- **E-26:** ahora crea **una orden VC por cada evento confirmado** (antes una por empresa). Un solo correo a la
+  empresa con una fila por orden (evento, folio VC, cuota, botón Datos fiscales con `&orden=VC-…`).
+- **Limpieza:** borradas las 4 órdenes de prueba VC-001…VC-004.
+- **Pendiente:** formulario Fillout de la 2ª reunión (propuesta de preguntas enviada a Ethan).
+- **Prematch (16-nov):** E-11 ahora también corre en fase 03; avisos con formato nuevo; no bloquea la cotización
+  (nota en 2/20). Página nueva `Match · Revisar y elegir asociación` (pagnqrezHEnNd9Bif) con 5 columnas; campo
+  Sugerencias `🟩 Elegir esta asociación` + automatización Airtable wflt5b7WRViESMQsA (copia asociación al evento y
+  marca Avisar). E-7 escribe datos fiscales también en Recibos (campos nuevos) y su aviso abre `Datos fiscales ·
+  Detalle` (pagaOgtCz57UH0fe5). E-26: órdenes por evento; página de 2ª reunión con 3 pasos (pagXNIZ95l9RDpoWJ).
+- **Pendiente siguiente sesión:** probar app Zite de 2ª reunión (https://rj9l2mfige.zite.so) → webhook Make
+  E-27 (hook 3074658) y armar el escenario. Pruebas del flujo siguen en paso 7 (datos fiscales) con ZZ N10.
+
+## D-086 · Prueba ZZ N20 (pasos 0–3), prematch simple e instantáneo (20-nov)
+
+**Prueba:** empresa `ZZ N20 Empresa Prueba` (sistemas+n20.emp@), org recN8X9dPiEfatxTe, eventos COT-0030
+(recKj6SzM1KrpAPW4) y COT-0031 (reclMnpt77moFoPmH). Llegó hasta **paso 3: cotización enviada** (fase 05).
+Sigue: paso 4, la empresa agenda la 2ª reunión (E-14).
+
+**Correos internos**
+- E-1 (0/20): sin botón "Abrir el evento"; "Qué tienes que hacer" = solo aviso.
+- E-4 (2/20): sin "Le toca a…". Secciones: 1) revisar cotizaciones + convenio en una tabla, 2) hacer el
+  prematch (botón **Revisar prematch** por evento → página `pagILLGGdaH4kTm2p`), 3) enviar cotización.
+- E-11: ya **no** manda "Prematch listo"; solo match oficial, "sin asociaciones" y "faltan datos". Botones
+  "Abrir Conectar asociación" (salía vacío: esa página filtra fase 04) → **Abrir el evento** (página prematch).
+- E-5: por cada evento enviado con estado ⚠️ manda **"Empresa - 3/20 - Buscar asociación"** (alta + abrir evento).
+  La cotización sí se envía (decisión de Ethan).
+
+**Prematch en Airtable**
+- Eventos: `🟦 Estado del prematch` (fldUdUUQKE6PDpDpO) + conteos `🟦 Prematch total/aprobadas/descartadas`.
+  Estados: 🔎 Buscando… · ✅ Ya hay una asociación aprobada · ⏳ Falta revisar · ⚠️ Ninguna hace match ·
+  ⚠️ No hay asociaciones · ⚠️ Faltan datos.
+- Página nueva **Prematch · Revisar asociaciones** (pagILLGGdaH4kTm2p, sin columna "Elegir"). La vieja
+  `pagnqrezHEnNd9Bif` queda para el **match oficial**. Página de lista `⚠️ Buscar otra asociación` (pagEulixSMWq9fss7).
+- Revisión: solo **Aprobada / Rechazada** (Ethan debe borrar "Por revisar" y renombrar Descartada→Rechazada a mano).
+- Bug: marcar "Elegir esta asociación" en el prematch asignaba la asociación al evento y la sacaba de las demás
+  búsquedas. Automatización `wflt5b7WRViESMQsA` ahora solo actúa con Tipo de match = Oficial (falta **Update** en UI).
+
+**Instantáneo (webhook) en vez de cada hora**
+- E-11 hook 3093201, E-5 hook 3093241. `E-RELOJ` (7129033) los llama cada hora L-V 9–15 como respaldo.
+- Automatizaciones Airtable (creadas apagadas, Ethan las prende): `wflAl1cbq8wQVjer1` Buscar asociaciones →
+  E-11; `wflhIs8dGRMLqzMDv` Enviar cotización → E-5.
+
+**Alta de asociación:** A-0 ahora lleva a "Llenar el perfil ahora" (A-7 `?o=recID`) al guardar.
+
+**Make:** todo apagado al cerrar (incluye A-0, A-7 y E-RELOJ).
+
+## D-087 · Prueba ZZ N30 completa (pasos 1–20 + cancelación), todo instantáneo y avisos con formato nuevo (30-nov / 1-dic)
+
+**Prueba:** empresa `ZZ N30 Empresa Prueba` (EMP-0173), COT-0032 recorrió los 20 pasos hasta 10 Cerrado y la
+reinvitación a 5 meses; COT-0033 se usó para probar la cancelación. Registros de prueba ya borrados.
+
+**Instantáneo por webhook (automatización Airtable → hook Make; E-RELOJ 7129033 los llama cada hora como respaldo)**
+- E-26 (3128131) generar orden VC · E-10 (3128279) confirmar pago, llama a E-11 · E-12 (3128372) elegir asociación ·
+  E-16 (3132837) invitación de calendario · E-22 (3132940) **Fotos listas** · E-23 (3132972) cierre/reporte ·
+  E-25 (3132991) cancelaciones. Todos con `sequential:false` (una ejecución incompleta trababa la cola).
+- Automatizaciones nuevas (Ethan las prende): `wflilOxIe27Cb9hIP` prematch→E-11, `wfltCTKslHFdlMgPg` orden VC→E-26,
+  `wflAyzu6KZGMUUSwr` confirmar pago→E-10, `wfloqKZLIQpA0aTlw` Fotos listas→E-22, `wflMoeD61sjqbS7S3` voluntarios+horas→E-23,
+  `wflS3P0J0WI4IgA86` cualquiera de las 3 casillas de cancelación→E-25. `wflt5b7WRViESMQsA` también llama a E-12.
+- E-24 (reinvitación 5 meses) se queda diario 11:00.
+
+**Ficha técnica:** E-15 apagado y reemplazado por **E-15b** (7266938): formulario prellenado con la ficha base del
+evento (45 fichas cargadas en Catálogo), listas de opciones (municipio, acompañante, horas, voluntarios, curso);
+genera Word + PDF, pasa fase 06→07 y llama a E-16. Liga por evento en `🟦 Liga formulario ficha técnica`.
+Pasos 12 y 13 quedan separados.
+
+**Correos**
+- Avisos internos 1/20…20/20 con el formato "Empresa - N/20 - … - Empresa - Folio" (encabezado PASO N DE 20,
+  📌 Qué pasó, ✅ Qué tienes que hacer, botón, ➡️ Lo que sigue, imagen de firma). Cancelaciones:
+  "Empresa - Cancelación - …". Aviso 6 (datos fiscales) solo a sistemas@ y admin@.
+- Firma con imagen en todos los correos a empresa y asociación (incluye E-12, A-3 2ª reunión, E-17, E-19, E-20,
+  E-22, E-23, E-24, E-25). Correo de ficha técnica a la empresa en pasos numerados.
+
+**Airtable**
+- Interfaz "Datos fiscales — Empresas (confidencial)" pbdw5eOltyIn6GkFt (falta limitar Share a sistemas@/admin@).
+- Columna "Lo que cumple" en prematch. Casilla nueva `🟩 Fotos listas` (fldPArEY8JLsYQYwx) y sección
+  "📸 Fotos del evento" en **Cierre del evento** (pagaapVd6uOjKLytj).
+- Página nueva **❌ Cancelar evento** (lista pagp4DSppqxMP1oQv → detalle editable pagZkaLMf2yFYxLDL: motivo +
+  3 casillas). Liga en los avisos 15/20 y 16/20.
+
+**Pendientes**
+- Limitar Share de la interfaz de datos fiscales; contraseña en el Fillout de recibos (exABLtJxJCus).
+- Revisar ejecuciones incompletas viejas de E-20 y E-15.
+- Por decidir: ¿bloquear envío de cotización sin asociación aprobada?
+- Pasar a webhook los formularios de reuniones restantes.
+
+**Make:** todo apagado al cerrar; escenario temporal 7266716 (lector de Drive) y su hook borrados.
+
+## D-088 · Prueba "Constructora Valle Alto Prueba" para la guía con capturas (5-dic)
+
+Recorrido completo 1–20 con una empresa de prueba (EMP-0176, COT-0036 Día del Niño / COT-0037 Reforestación,
+correos `sistemas+valle.*@`) para sacar las capturas del **Workbook de Empresas**
+(https://claude.ai/artifact/58gx9BfxWkVZZwKj34WUBE). Antes se pasaron a **Cancelado** 30 eventos de prueba viejos.
+Escenarios instantáneos prendidos durante la prueba; los de horario (E-17, E-19, E-20, E-24) corridos a mano una vez.
+
+**Cambios hechos en el camino**
+- **E-4:** el Fillout de captura ya no pregunta voluntarios (2AXz…) ni meses (81k4); E-4 usa `30.vol = ifempty(nDKw; 2AXz)`
+  y `30.meses = ifempty(sfmW; 81k4)`.
+- **Fórmula** `flddIiUlg51hIY9I0` (máximo de voluntarios) acepta también la escala de la empresa (1-10, 11-20, 21-30, 50+).
+- **Aviso 2/20:** el nombre de la empresa sale también de `2.Empresa nombre` (antes decía "Empresa").
+- **E-26 (orden VC):** el botón de datos fiscales salió de la tabla a un recuadro naranja "SIGUIENTE PASO · Llenen sus
+  datos fiscales" con botón grande por orden (la empresa no lo veía).
+- **Letra 17px** en avisos internos: E-20 (16/20), E-23 (19/20 cerrado y 19/20 faltan datos), E-24 (20/20).
+- **Paso 19 no salía solo:** la automatización de Airtable `wflMoeD61sjqbS7S3` "Cierre listo al instante (E-23)" estaba
+  **sin publicar** (D-087 la daba por hecha). Ethan la publicó el 5-dic. `wflxZE9EdQOHoPhCV` (Generar ficha → E-15)
+  sigue sin publicar a propósito: la ficha va por E-15b.
+- **Rangos de voluntarios:** el Fillout de la 1ª reunión usaba 1-10/11-20/21-30 y E-4 los guardaba tal cual, creando
+  opciones intrusas en `Número de asistentes` (10-15, 11-20, 21-30). Ethan cambió el Fillout a la escala de Airtable
+  (1-5 … Más de 100); se remapearon 3 eventos. Falta borrar las 3 opciones del campo (a mano, la API no puede).
+
+**Hallazgos**
+- **Calendly 3ª reunión** (`empresa-3era-reunion`): al confirmar da "This booking cannot be completed". La fecha se puso
+  a mano; sin 11/20. Revisar ajustes del tipo de evento en Calendly antes de producción.
+- **12/20 (E-15b)** sale con letra chica: el cambio a 17px del 2-dic quedó solo en el respaldo y nunca se subió a Make.
+  Blueprint listo para importar: `respaldos-make/E-15b_IMPORTAR_17px_2026-12-05.json` (Make › E-15b › … › Import Blueprint).
+- En prematch la opción dice **Descartada**; correos y guías decían "Rechazada" (el Workbook ya dice Descartada; correos
+  por decidir).
+- La asociación DEMO · Red Verde no tiene correo: buen caso "¿Y si…?" (los avisos marcan ⚠️ NO le llegó).
+
+**Limpieza:** 20 escenarios apagados. Borrados en Airtable: empresa, contacto, 2 eventos, orden VC-008, recibo,
+3 encuestas y 14 sugerencias de match. Quedan en Drive (cuenta de Make, sin permiso desde aquí) la carpeta de fotos
+`1SUqa_NB-1kv2EScq0z7QpBuaxVtS00Pu`, la carpeta del evento `1Nl41zJQ35M-C7ohS4pBc9_019q-mpnyp` y las cotizaciones/fichas.
