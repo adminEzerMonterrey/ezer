@@ -1,0 +1,259 @@
+// Panel de Empresas: datos de solo lectura desde Airtable (base Voluntariado Corporativo).
+//
+//   GET /api/panel?vista=tablero            → una tarjeta por evento + empresas sin evento (paso 0)
+//   GET /api/panel?vista=ficha&id=recXXXX   → un evento con su línea de tiempo y documentos
+//   Opcional: &pruebas=1 incluye registros ZZ / DEMO; &cancelados=1 incluye cancelados e inactivos.
+//
+// Requiere sesión de Supabase (mismo login que /admin). Nunca lee datos fiscales.
+import { createClient } from '@supabase/supabase-js';
+import { applyCors } from './_utils.js';
+import { PASOS, ETAPAS, estadoDeEvento } from './_pasos.js';
+
+const BASE = 'appZA6fc9TRQz2upb';
+const T_EVENTOS = 'tblpxjGTQuC3zS4U6';
+const T_ORGS = 'tblTGoIoCoRRr6dPf';
+const CACHE_MS = 2 * 60 * 1000;
+
+// Semáforo (provisional, en días hábiles): pendiente de confirmar con el equipo.
+const AMARILLO = 5;
+const ROJO = 10;
+const ROJO_SI_ESPERA_EQUIPO = 3;
+
+// Campos que usa la regla de pasos (api/_pasos.js) + los que se muestran.
+const CAMPOS_PASO = [
+  '🟩 Fase', '🟩 Cancelar evento', '🟩 Cancela EZER',
+  '🟦 Reactivacion enviada', '🟩 Fecha de cierre', '🟦 Feedback enviado en', '🟦 Feedbacks recibidos',
+  '🟦 Aviso del dia enviado', '🟦 Recordatorio 7d enviado', '🟦 Recordatorio 3d enviado', '🟦 Recordatorio 1d enviado',
+  '🟦 Materiales recordatorio enviado', '🟦 Version calendario', '🟦 Calendario enviado para',
+  '🟦 Ficha técnica (PDF)', '🟦 Ficha tecnica enviada en', '🟦 Fecha tercera reunion', '🟦 Fecha reunion asociacion',
+  '🟦 Fecha de opciones enviadas', '🟦 Fecha de pago confirmado', '🟩 Comprobante recibido',
+  '🟩 Recibo enviado a la empresa', '🟦 Datos fiscales recibidos en', '🟦 Órdenes', '🟦 Fecha segunda reunion',
+  '🟦 Fecha de cotizacion enviada', '🟦 Cotizacion Doc ID', '🟦 Fecha de reunión',
+  '🟦 Fecha de recordatorios', '🟩 Fecha confirmada',
+];
+const CAMPOS_TARJETA = ['🟦 Evento', '🟦 Empresa', '🟩 Organización', '🟩 Responsable', '🟦 Fecha'];
+const CAMPOS_FICHA = [
+  '🟦 Folio cotizacion', '🟦 Asociación', '🟩 Monto', '🟦 Monto total cotizacion', '🟦 Horario del evento',
+  '🟩 Lugar del evento', '🟩 Acompanante EZER', '🟦 Contacto', '🟦 Teléfono del contacto', '🟩 Motivo de cancelacion',
+  '🟦 Cotización PDF', '🟦 Convenio Empresa PDF', '🟦 Carpeta de fotos', '🟦 Calificacion promedio',
+  '🟩 Voluntarios asistentes', '🟦 Horas de voluntariado',
+];
+// El comprobante se pide solo para saber si existe; nunca se regresa el archivo.
+const CAMPO_COMPROBANTE = '🟩 Comprobante de pago';
+
+// ---------- Sesión ----------
+
+const correosPermitidos = () =>
+  (process.env.PANEL_EMAILS || process.env.ADMIN_EMAILS || '')
+    .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+
+async function usuarioDeSesion(req) {
+  const auth = req.headers.authorization || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!token) return { error: 401, message: 'Inicia sesión para ver el panel.' };
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const anon = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+  if (!url || !anon) return { error: 500, message: 'Falta configurar Supabase en el servidor.' };
+  const { data, error } = await createClient(url, anon, { auth: { persistSession: false } }).auth.getUser(token);
+  if (error || !data?.user) return { error: 401, message: 'Tu sesión venció. Vuelve a entrar.' };
+  const lista = correosPermitidos();
+  if (lista.length && !lista.includes((data.user.email || '').toLowerCase())) {
+    return { error: 403, message: 'Esta cuenta no tiene acceso al panel.' };
+  }
+  return { user: data.user };
+}
+
+// ---------- Airtable ----------
+
+async function airtable(tabla, params) {
+  const token = process.env.AIRTABLE_TOKEN;
+  if (!token) throw new Error('Falta AIRTABLE_TOKEN en el servidor.');
+  const registros = [];
+  let offset;
+  do {
+    const qs = new URLSearchParams(params);
+    if (offset) qs.set('offset', offset);
+    const r = await fetch(`https://api.airtable.com/v0/${BASE}/${tabla}?${qs}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!r.ok) throw new Error(`Airtable respondió ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    const j = await r.json();
+    registros.push(...j.records);
+    offset = j.offset;
+  } while (offset);
+  return registros;
+}
+
+const conCampos = (campos, extra = {}) => {
+  const p = new URLSearchParams(extra);
+  campos.forEach((c) => p.append('fields[]', c));
+  return p;
+};
+
+async function registro(tabla, id, campos) {
+  const p = new URLSearchParams();
+  campos.forEach((c) => p.append('fields[]', c));
+  const r = await fetch(`https://api.airtable.com/v0/${BASE}/${tabla}/${id}?${p}`, {
+    headers: { Authorization: `Bearer ${process.env.AIRTABLE_TOKEN}` },
+  });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`Airtable respondió ${r.status}`);
+  return r.json();
+}
+
+let cache = { t: 0, eventos: null, orgs: null };
+async function datosTablero() {
+  if (cache.eventos && Date.now() - cache.t < CACHE_MS) return cache;
+  const [eventos, orgs] = await Promise.all([
+    airtable(T_EVENTOS, conCampos([...CAMPOS_PASO, ...CAMPOS_TARJETA, CAMPO_COMPROBANTE])),
+    airtable(T_ORGS, conCampos(['🟩 Nombre'], {
+      filterByFormula: "AND({🟩 Tipo}='Empresa', LEN(ARRAYJOIN({🟦 Eventos (como Empresa)}))=0)",
+    })),
+  ]);
+  cache = { t: Date.now(), eventos, orgs };
+  return cache;
+}
+
+// ---------- Semáforo ----------
+
+function diasHabiles(desde, hasta = new Date()) {
+  const d = new Date(desde);
+  if (Number.isNaN(d.getTime()) || d > hasta) return 0;
+  let n = 0;
+  for (const x = new Date(d); x < hasta; x.setDate(x.getDate() + 1)) {
+    const dia = x.getDay();
+    if (dia !== 0 && dia !== 6) n++;
+  }
+  return Math.max(0, n - 1);
+}
+
+const primero = (v) => (Array.isArray(v) ? v[0] : v);
+
+function semaforo(paso, campos, creado) {
+  const fecha = (paso.campoFecha && campos[paso.campoFecha]) || creado;
+  const dias = diasHabiles(fecha);
+  const rojo = paso.espera === 'equipo' || paso.espera === 'admin' ? ROJO_SI_ESPERA_EQUIPO : ROJO;
+  if (paso.espera === 'sistema') return { dias, color: 'verde', texto: 'A tiempo' };
+  if (dias >= rojo) return { dias, color: 'rojo', texto: 'Atrasado' };
+  if (dias >= AMARILLO) return { dias, color: 'amarillo', texto: 'Revisar' };
+  return { dias, color: 'verde', texto: 'A tiempo' };
+}
+
+// ---------- Armado ----------
+
+const esPrueba = (nombre = '') => /^(ZZ|DEMO)\b/i.test(String(nombre).trim()) || /· ?(ZZ|DEMO)\b/i.test(nombre);
+
+function tarjeta(r) {
+  const c = r.fields;
+  const estado = estadoDeEvento({ ...c, '🟩 Comprobante de pago': c[CAMPO_COMPROBANTE] });
+  const base = {
+    id: r.id,
+    tipo: 'evento',
+    empresa: c['🟦 Empresa'] || primero(c['🟦 Empresa nombre']) || 'Sin empresa',
+    evento: c['🟦 Evento'] || '',
+    responsable: c['🟩 Responsable'] || null,
+    fechaEvento: c['🟦 Fecha'] || null,
+  };
+  if (estado.tipo !== 'paso') return { ...base, estado: estado.tipo };
+  const p = estado.paso;
+  return {
+    ...base,
+    estado: 'activo',
+    paso: p.n, nombrePaso: p.nombre, etapa: p.etapa, espera: p.espera, siguiente: p.siguiente,
+    liga: p.liga || null,
+    ...semaforo(p, c, r.createdTime),
+  };
+}
+
+function tarjetaSinEvento(o) {
+  const p = PASOS[0];
+  return {
+    id: o.id, tipo: 'empresa', empresa: o.fields['🟩 Nombre'] || 'Sin nombre', evento: '',
+    responsable: null, fechaEvento: null, estado: 'activo',
+    paso: 0, nombrePaso: p.nombre, etapa: 0, espera: p.espera, siguiente: p.siguiente, liga: null,
+    ...semaforo(p, {}, o.createdTime),
+  };
+}
+
+async function vistaTablero(q) {
+  const { eventos, orgs } = await datosTablero();
+  let tarjetas = [...eventos.map(tarjeta), ...orgs.map(tarjetaSinEvento)];
+  if (q.pruebas !== '1') tarjetas = tarjetas.filter((t) => !esPrueba(t.empresa) && !esPrueba(t.evento));
+  if (q.cancelados !== '1') tarjetas = tarjetas.filter((t) => t.estado === 'activo');
+  return { actualizado: new Date(cache.t).toISOString(), etapas: ETAPAS, pasos: PASOS, tarjetas };
+}
+
+async function vistaFicha(id) {
+  const r = await registro(T_EVENTOS, id, [...CAMPOS_PASO, ...CAMPOS_TARJETA, ...CAMPOS_FICHA, CAMPO_COMPROBANTE]);
+  if (!r) return null;
+  const c = r.fields;
+  const t = tarjeta(r);
+  const fechaDe = (p) => (p.campoFecha && c[p.campoFecha]) || null;
+  const linea = PASOS.map((p) => ({
+    n: p.n, nombre: p.nombre, etapa: p.etapa,
+    estado: t.estado !== 'activo' ? 'pendiente' : p.n < t.paso ? 'hecho' : p.n === t.paso ? 'actual' : 'pendiente',
+    fecha: fechaDe(p),
+  }));
+
+  // Otros eventos de la misma empresa (solo nombre y paso).
+  const orgId = primero(c['🟩 Organización']);
+  let otros = [];
+  if (orgId) {
+    const { eventos } = await datosTablero();
+    otros = eventos
+      .filter((e) => e.id !== id && primero(e.fields['🟩 Organización']) === orgId)
+      .map(tarjeta)
+      .map(({ id: oid, evento, estado, paso, nombrePaso }) => ({ id: oid, evento, estado, paso, nombrePaso }));
+  }
+
+  return {
+    ...t,
+    folio: c['🟦 Folio cotizacion'] || null,
+    asociacion: c['🟦 Asociación'] || null,
+    monto: c['🟦 Monto total cotizacion'] ?? c['🟩 Monto'] ?? null,
+    pagoConfirmado: c['🟦 Fecha de pago confirmado'] || null,
+    horario: c['🟦 Horario del evento'] || null,
+    lugar: c['🟩 Lugar del evento'] || null,
+    acompanante: c['🟩 Acompanante EZER'] || null,
+    contacto: c['🟦 Contacto'] || null,
+    telefono: c['🟦 Teléfono del contacto'] || null,
+    motivoCancelacion: c['🟩 Motivo de cancelacion'] || null,
+    impacto: {
+      voluntarios: c['🟩 Voluntarios asistentes'] ?? null,
+      horas: c['🟦 Horas de voluntariado'] ?? null,
+      calificacion: c['🟦 Calificacion promedio'] ?? null,
+    },
+    documentos: [
+      ['Cotización', c['🟦 Cotización PDF']],
+      ['Convenio', c['🟦 Convenio Empresa PDF']],
+      ['Ficha técnica', c['🟦 Ficha técnica (PDF)']],
+      ['Carpeta de fotos', c['🟦 Carpeta de fotos']],
+    ].filter(([, u]) => u).map(([nombre, url]) => ({ nombre, url })),
+    linea,
+    otros,
+  };
+}
+
+// ---------- Handler ----------
+
+export default async function handler(req, res) {
+  if (applyCors(req, res, 'GET,OPTIONS')) return;
+  if (req.method !== 'GET') return res.status(405).json({ message: 'Method Not Allowed' });
+
+  try {
+    const s = await usuarioDeSesion(req);
+    if (s.error) return res.status(s.error).json({ message: s.message });
+
+    res.setHeader('Cache-Control', 'private, no-store');
+    const q = req.query || {};
+    if (q.vista === 'ficha') {
+      if (!/^rec[A-Za-z0-9]{14}$/.test(q.id || '')) return res.status(400).json({ message: 'Falta el evento.' });
+      const ficha = await vistaFicha(q.id);
+      return ficha ? res.status(200).json(ficha) : res.status(404).json({ message: 'No encontramos ese evento.' });
+    }
+    return res.status(200).json(await vistaTablero(q));
+  } catch (e) {
+    console.error('[panel]', e);
+    return res.status(502).json({ message: 'No pudimos leer Airtable. Intenta en un minuto.' });
+  }
+}

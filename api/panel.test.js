@@ -1,0 +1,76 @@
+// Prueba local de api/panel.js sin red: Airtable y Supabase simulados.
+// Correr con: node --test api/_pasos.test.js api/panel.test.js
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+process.env.AIRTABLE_TOKEN = 'prueba';
+process.env.VITE_SUPABASE_URL = 'https://x.supabase.co';
+process.env.VITE_SUPABASE_ANON_KEY = 'anon';
+process.env.PANEL_EMAILS = 'equipo@ezer.org.mx';
+
+const EVENTOS = [
+  { id: 'recAAAAAAAAAAAAA1', createdTime: '2026-12-01T00:00:00Z', fields: {
+    '🟦 Evento': 'Día del Niño', '🟦 Empresa': 'Cementos', '🟩 Organización': ['recORG0000000001'],
+    '🟩 Fase': '05 Cotización enviada', '🟦 Fecha de cotizacion enviada': '2026-12-01', '🟦 Fecha segunda reunion': '2026-12-03',
+    '🟦 Órdenes': ['recX'], '🟦 Datos fiscales recibidos en': '2026-12-04', '🟩 Recibo enviado a la empresa': true,
+    '🟩 Comprobante de pago': [{ url: 'secreto' }] } },
+  { id: 'recAAAAAAAAAAAAA2', createdTime: '2026-12-01T00:00:00Z', fields: {
+    '🟦 Evento': 'Posada', '🟦 Empresa': 'Cementos', '🟩 Organización': ['recORG0000000001'], '🟩 Fase': 'Cancelado' } },
+  { id: 'recAAAAAAAAAAAAA3', createdTime: '2026-12-01T00:00:00Z', fields: {
+    '🟦 Evento': 'Prueba · ZZ D15', '🟦 Empresa': 'ZZ D15 Empresa Prueba', '🟩 Fase': '02 Reunión' } },
+];
+const ORGS = [{ id: 'recORG0000000009', createdTime: '2026-12-10T00:00:00Z', fields: { '🟩 Nombre': 'Nueva SA' } }];
+
+globalThis.fetch = async (url) => {
+  const u = String(url);
+  if (u.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'u1', email: 'equipo@ezer.org.mx', aud: 'authenticated' }), { status: 200 });
+  if (u.includes('tblTGoIoCoRRr6dPf')) return Response.json({ records: ORGS });
+  const m = u.match(/tblpxjGTQuC3zS4U6\/(rec\w+)/);
+  if (m) { const r = EVENTOS.find((e) => e.id === m[1]); return r ? Response.json(r) : new Response('', { status: 404 }); }
+  if (u.includes('tblpxjGTQuC3zS4U6')) return Response.json({ records: EVENTOS });
+  throw new Error('fetch inesperado ' + u);
+};
+
+const { default: handler } = await import('./panel.js');
+
+function llamar(query, auth = 'Bearer tok') {
+  return new Promise((resolve) => {
+    const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; },
+      json(b) { resolve({ code: this.code, body: b }); }, end() { resolve({ code: this.code }); } };
+    handler({ method: 'GET', query, headers: auth ? { authorization: auth } : {} }, res);
+  });
+}
+
+test('sin sesión regresa 401', async () => {
+  assert.equal((await llamar({}, '')).code, 401);
+});
+
+test('tablero: calcula pasos, oculta pruebas y cancelados, incluye empresas sin evento', async () => {
+  const { code, body } = await llamar({ vista: 'tablero' });
+  assert.equal(code, 200);
+  const nombres = body.tarjetas.map((t) => `${t.empresa}:${t.paso}`).sort();
+  assert.deepEqual(nombres, ['Cementos:8', 'Nueva SA:0']);
+  const c = body.tarjetas.find((t) => t.empresa === 'Cementos');
+  assert.equal(c.espera, 'equipo');
+  assert.ok(['verde', 'amarillo', 'rojo'].includes(c.color));
+  assert.ok(!JSON.stringify(body).includes('secreto'), 'no debe regresar el comprobante');
+});
+
+test('tablero con pruebas=1 y cancelados=1 muestra todo', async () => {
+  const { body } = await llamar({ vista: 'tablero', pruebas: '1', cancelados: '1' });
+  assert.equal(body.tarjetas.length, 4);
+});
+
+test('ficha: línea de tiempo y otros eventos de la empresa', async () => {
+  const { code, body } = await llamar({ vista: 'ficha', id: 'recAAAAAAAAAAAAA1' });
+  assert.equal(code, 200);
+  assert.equal(body.linea.length, 21);
+  assert.equal(body.linea.filter((p) => p.estado === 'hecho').length, 8);
+  assert.equal(body.linea[8].estado, 'actual');
+  assert.deepEqual(body.otros.map((o) => o.estado), ['cancelado']);
+});
+
+test('ficha con id inválido o inexistente', async () => {
+  assert.equal((await llamar({ vista: 'ficha', id: 'x' })).code, 400);
+  assert.equal((await llamar({ vista: 'ficha', id: 'recZZZZZZZZZZZZZ9' })).code, 404);
+});
