@@ -22,7 +22,9 @@ const EVENTOS = [
 const ORGS = [{ id: 'recORG0000000009', createdTime: '2026-12-10T00:00:00Z', fields: { '🟩 Nombre': 'Nueva SA' } }];
 
 const ASOCS = [
-  { id: 'recASO0000000001', createdTime: '2026-12-01T00:00:00Z', fields: { '🟩 Nombre': 'Casa Hogar', '🟩 Fase de asociación': 'Convenio enviado', '🟦 Convenio enviado (PDF procesado)': true } },
+  { id: 'recASO00000000001', createdTime: '2026-12-01T00:00:00Z', fields: { '🟩 Nombre': 'Casa Hogar', '🟩 Fase de asociación': 'Convenio enviado', '🟦 Convenio enviado (PDF procesado)': true,
+    '🟦 Eventos (como Asociación)': ['recAAAAAAAAAAAAA1'], '🟦 Eventos donde se bajo': ['recAAAAAAAAAAAAA2'],
+    '🟩 Sector de apoyo': ['Niños'], '🟦 ID carpeta Drive': 'abc' } },
   { id: 'recASO0000000002', createdTime: '2026-12-01T00:00:00Z', fields: { '🟩 Nombre': 'Banco de Ropa', '🟩 Fase de asociación': 'Directorio por invitar' } },
   { id: 'recASO0000000003', createdTime: '2026-12-01T00:00:00Z', fields: { '🟩 Nombre': 'Albergue', '🟩 Fase de asociación': 'Sin respuesta' } },
   { id: 'recASO0000000004', createdTime: '2026-12-01T00:00:00Z', fields: { '🟩 Nombre': 'Comedor', '🟩 Fase de asociación': 'Asociación Sin Reunión', '🟦 ⚠️ Contacto con problema': true } },
@@ -30,6 +32,8 @@ const ASOCS = [
 globalThis.fetch = async (url) => {
   const u = String(url);
   if (u.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'u1', email: 'equipo@ezer.org.mx', aud: 'authenticated' }), { status: 200 });
+  const a = u.match(/tblTGoIoCoRRr6dPf\/(rec\w+)/);
+  if (a) { const r = ASOCS.find((e) => e.id === a[1]); return r ? Response.json(r) : new Response('', { status: 404 }); }
   if (u.includes('tblTGoIoCoRRr6dPf') && decodeURIComponent(u).includes("='Asociación'")) return Response.json({ records: ASOCS });
   if (u.includes('tblTGoIoCoRRr6dPf')) return Response.json({ records: ORGS });
   const m = u.match(/tblpxjGTQuC3zS4U6\/(rec\w+)/);
@@ -90,4 +94,16 @@ test('asociaciones: pasos, resumen del directorio y aviso de correo con problema
   const c = body.tarjetas.find((t) => t.empresa === 'Comedor');
   assert.equal(c.color, 'rojo');
   assert.equal(c.espera, 'equipo');
+});
+
+test('ficha de asociación: camino, convenio, perfil y eventos', async () => {
+  const { code, body } = await llamar({ vista: 'fichaAsociacion', id: 'recASO00000000001' });
+  assert.equal(code, 200);
+  assert.equal(body.linea.length, 8);
+  assert.equal(body.linea[4].estado, 'actual');
+  assert.deepEqual(body.convenio, { revisado: false, enviado: true, firmado: false });
+  assert.deepEqual(body.perfil.datos, [{ nombre: 'Sector de apoyo', valor: 'Niños' }]);
+  assert.deepEqual(body.eventos.map((e) => `${e.evento}:${e.estado}`).sort(), ['Día del Niño:activo', 'Posada:se bajó']);
+  assert.ok(body.documentos.some((d) => d.url.endsWith('/abc')));
+  assert.equal((await llamar({ vista: 'fichaAsociacion', id: 'recZZZZZZZZZZZZZ9' })).code, 404);
 });

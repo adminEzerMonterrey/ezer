@@ -208,8 +208,8 @@ function TarjetaEvento({ t, total }: { t: Tarjeta; total: number }) {
   );
   return (
     <article className="bg-white rounded-xl border border-[#DCE1EE] border-l-[6px] p-4 flex flex-col gap-2" style={{ borderLeftColor: c.punto }}>
-      {t.tipo === 'evento'
-        ? <Link to={`/panel/empresas/${t.id}`} className="flex flex-col gap-2 no-underline text-inherit hover:opacity-80">{contenido}</Link>
+      {t.tipo !== 'empresa'
+        ? <Link to={t.tipo === 'evento' ? `/panel/empresas/${t.id}` : `/panel/asociaciones/${t.id}`} className="flex flex-col gap-2 no-underline text-inherit hover:opacity-80">{contenido}</Link>
         : contenido}
       {t.liga && (nosToca(t) || t.tipo === 'asociacion') && (
         <a href={t.liga} target="_blank" rel="noreferrer"

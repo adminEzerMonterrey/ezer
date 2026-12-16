@@ -3,6 +3,7 @@
 //   GET /api/panel?vista=tablero            → una tarjeta por evento + empresas sin evento (paso 0)
 //   GET /api/panel?vista=ficha&id=recXXXX   → un evento con su línea de tiempo y documentos
 //   GET /api/panel?vista=asociaciones       → una tarjeta por asociación (pasos 1–8)
+//   GET /api/panel?vista=fichaAsociacion&id=recXXXX → una asociación con su camino, convenio, perfil y eventos
 //   Opcional: &pruebas=1 incluye registros ZZ / DEMO; &cancelados=1 incluye cancelados e inactivos.
 //
 // Requiere sesión de Supabase (mismo login que /admin). Nunca lee datos fiscales.
@@ -234,6 +235,83 @@ async function vistaAsociaciones(q) {
   };
 }
 
+const CAMPOS_FICHA_ASOC = [
+  ...CAMPOS_ASOC, '🟦 Eventos (como Asociación)', '🟦 Eventos donde se bajo', '🟩 Dirección', '🟩 Colonia',
+  '🟩 Teléfono de la institución', '🟦 Nombre del contacto principal', '🟦 Correo del contacto principal',
+  '🟦 Convenio PDF', '🟦 Convenio (Doc editable)', '🟩 Convenio revisado', '🟦 ID carpeta Drive',
+  '🟩 Sector de apoyo', '🟩 Eventos de interés', '🟩 Tipo de asistencia', '🟩 Voluntarios que puede recibir',
+  '🟩 Días disponibles', '🟩 Meses disponibles', '🟩 Horarios disponibles', '🟩 Notas adicionales',
+  '🟩 Accesibilidad', '🟩 Cuota que solicita',
+];
+
+async function vistaFichaAsociacion(id) {
+  const r = await registro(T_ORGS, id, CAMPOS_FICHA_ASOC);
+  if (!r) return null;
+  const c = r.fields;
+  const t = tarjetaAsociacion(r);
+  const fechas = {
+    2: c['🟦 Fecha de promoción inicial enviada'], 3: c['🟦 Fecha de reunión'], 4: c['🟦 Reunion capturada en'],
+    7: c['🟦 Perfil solicitado en'],
+  };
+  const linea = PASOS_ASOC.slice(1).map((p) => ({
+    n: p.n, nombre: p.nombre, etapa: p.etapa,
+    estado: t.estado !== 'activo' ? 'pendiente' : p.n < t.paso ? 'hecho' : p.n === t.paso ? 'actual' : 'pendiente',
+    fecha: fechas[p.n] || null,
+  }));
+
+  // Eventos donde participa (o se bajó), con el paso de cada uno.
+  const bajo = new Set(c['🟦 Eventos donde se bajo'] || []);
+  const ids = new Set([...(c['🟦 Eventos (como Asociación)'] || []), ...bajo]);
+  let eventos = [];
+  if (ids.size) {
+    const { eventos: todos } = await datosTablero();
+    eventos = todos.filter((e) => ids.has(e.id)).map(tarjeta)
+      .map(({ id: eid, evento, empresa, estado, paso, nombrePaso, fechaEvento }) => ({
+        id: eid, evento, empresa, paso, nombrePaso, fechaEvento,
+        estado: bajo.has(eid) ? 'se bajó' : estado,
+      }));
+  }
+
+  const lista = (v) => (Array.isArray(v) ? v.join(', ') : v) || null;
+  const carpeta = c['🟦 ID carpeta Drive'];
+  const cuota = c['🟩 Cuota que solicita'];
+  return {
+    ...t,
+    fase: c['🟩 Fase de asociación'] || null,
+    contacto: primero(c['🟦 Nombre del contacto principal']) || null,
+    correo: primero(c['🟦 Correo del contacto principal']) || null,
+    telefono: c['🟩 Teléfono de la institución'] || null,
+    direccion: [c['🟩 Dirección'], c['🟩 Colonia'], c['🟩 Municipio']].filter(Boolean).join(', ') || null,
+    convenio: {
+      revisado: Boolean(c['🟩 Convenio revisado']),
+      enviado: Boolean(c['🟦 Convenio enviado (PDF procesado)']),
+      firmado: Boolean(c['🟩 Convenio firmado']),
+    },
+    perfil: {
+      llenado: c['🟦 Perfil actualizado en'] || null,
+      datos: [
+        ['Sector de apoyo', lista(c['🟩 Sector de apoyo'])],
+        ['Eventos de interés', lista(c['🟩 Eventos de interés'])],
+        ['Tipo de ayuda', lista(c['🟩 Tipo de asistencia'])],
+        ['Voluntarios que puede recibir', c['🟩 Voluntarios que puede recibir'] || null],
+        ['Días', lista(c['🟩 Días disponibles'])],
+        ['Meses', lista(c['🟩 Meses disponibles'])],
+        ['Horarios', lista(c['🟩 Horarios disponibles'])],
+        ['Accesibilidad', lista(c['🟩 Accesibilidad'])],
+        ['Cuota que solicita', cuota != null ? `$${Number(cuota).toLocaleString('es-MX')}` : null],
+      ].filter(([, v]) => v).map(([nombre, valor]) => ({ nombre, valor })),
+    },
+    notas: c['🟩 Notas adicionales'] || null,
+    documentos: [
+      ['Convenio (PDF)', c['🟦 Convenio PDF']],
+      ['Convenio (para editar)', c['🟦 Convenio (Doc editable)']],
+      ['Carpeta en Drive', carpeta ? `https://drive.google.com/drive/folders/${carpeta}` : null],
+    ].filter(([, u]) => u).map(([nombre, url]) => ({ nombre, url })),
+    linea,
+    eventos,
+  };
+}
+
 async function vistaFicha(id) {
   const r = await registro(T_EVENTOS, id, [...CAMPOS_PASO, ...CAMPOS_TARJETA, ...CAMPOS_FICHA, CAMPO_COMPROBANTE]);
   if (!r) return null;
@@ -301,6 +379,11 @@ export default async function handler(req, res) {
       if (!/^rec[A-Za-z0-9]{14}$/.test(q.id || '')) return res.status(400).json({ message: 'Falta el evento.' });
       const ficha = await vistaFicha(q.id);
       return ficha ? res.status(200).json(ficha) : res.status(404).json({ message: 'No encontramos ese evento.' });
+    }
+    if (q.vista === 'fichaAsociacion') {
+      if (!/^rec[A-Za-z0-9]{14}$/.test(q.id || '')) return res.status(400).json({ message: 'Falta la asociación.' });
+      const ficha = await vistaFichaAsociacion(q.id);
+      return ficha ? res.status(200).json(ficha) : res.status(404).json({ message: 'No encontramos esa asociación.' });
     }
     if (q.vista === 'asociaciones') return res.status(200).json(await vistaAsociaciones(q));
     return res.status(200).json(await vistaTablero(q));
