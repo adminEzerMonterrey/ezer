@@ -21,6 +21,7 @@ const UniversidadesPage = lazy(() => import("./pages/Universidades").then((m) =>
 const RotariosPage = lazy(() => import("./pages/Rotarios").then((m) => ({ default: m.RotariosPage })));
 const ProyectosPage = lazy(() => import("./pages/Proyectos").then((m) => ({ default: m.ProyectosPage })));
 const TableroEmpresas = lazy(() => import("./panel/TableroEmpresas").then((m) => ({ default: m.TableroEmpresas })));
+const FichaEmpresa = lazy(() => import("./panel/FichaEmpresa").then((m) => ({ default: m.FichaEmpresa })));
 const PanelGuard = lazy(() => import("./panel/PanelGuard").then((m) => ({ default: m.PanelGuard })));
 const MontemorelosPage = lazy(() => import("./pages/universidades/Montemorelos").then((m) => ({ default: m.MontemorelosPage })));
 
@@ -172,6 +173,13 @@ export default function App() {
           <Suspense fallback={<RouteFallback />}>
             <PanelGuard>
               <TableroEmpresas />
+            </PanelGuard>
+          </Suspense>
+        } />
+        <Route path="/panel/empresas/:id" element={
+          <Suspense fallback={<RouteFallback />}>
+            <PanelGuard>
+              <FichaEmpresa />
             </PanelGuard>
           </Suspense>
         } />

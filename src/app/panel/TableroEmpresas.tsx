@@ -11,8 +11,6 @@ const ESPERA: Record<string, string> = {
   'empresa y asociación': 'Esperando a empresa y asociación',
   sistema: 'Sale solo',
 };
-// La ficha (vista 2) todavía no existe; cuando exista, poner en true.
-const FICHA_LISTA = false;
 const nosToca = (t: Tarjeta) => t.espera === 'equipo' || t.espera === 'admin';
 
 export function TableroEmpresas() {
@@ -184,7 +182,7 @@ function TarjetaEvento({ t }: { t: Tarjeta }) {
   );
   return (
     <article className="bg-white rounded-xl border border-[#DCE1EE] border-l-[6px] p-4 flex flex-col gap-2" style={{ borderLeftColor: c.punto }}>
-      {t.tipo === 'evento' && FICHA_LISTA
+      {t.tipo === 'evento'
         ? <Link to={`/panel/empresas/${t.id}`} className="flex flex-col gap-2 no-underline text-inherit hover:opacity-80">{contenido}</Link>
         : contenido}
       {t.liga && nosToca(t) && (
