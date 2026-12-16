@@ -234,23 +234,19 @@ export function Admin() {
     setLoginLoading(true);
     setLoginError('');
     try {
-      // 1. Obtener el correo base para notificaciones
-      const { data, error: dbError } = await supabase.from('hero_stats').select('value').eq('key', 'admin_email').single();
-
-      if (dbError || !data?.value) {
-        throw new Error('No se ha configurado un correo base. Por favor comunícate con soporte.');
+      // La recuperación se manda al correo que la persona escribió (cada quien recupera su cuenta).
+      const targetEmail = email.trim();
+      if (!targetEmail) {
+        throw new Error('Escribe tu correo arriba y vuelve a dar clic en "¿Olvidaste tu contraseña?".');
       }
 
-      const targetEmail = data.value.trim();
-
-      // 2. Enviar el enlace de recuperación a ese correo
       const { error } = await supabase.auth.resetPasswordForEmail(targetEmail, {
         redirectTo: window.location.origin + '/admin',
       });
 
       if (error) throw error;
 
-      alert('Se envió un mail con pasos a seguir al correo registrado.');
+      alert(`Si ${targetEmail} tiene cuenta, le llegará un correo con los pasos para cambiar la contraseña. Revisa también la carpeta de spam.`);
     } catch (error: any) {
       setLoginError(error.message || 'Error al enviar correo de recuperación');
     } finally {

@@ -9,6 +9,7 @@ export function PanelGuard({ children }: { children: ReactNode }) {
   const [password, setPassword] = useState('');
   const [ver, setVer] = useState(false);
   const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
   const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
@@ -24,6 +25,22 @@ export function PanelGuard({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setEnviando(false);
     if (error) setError('El correo o la contraseña no son correctos.');
+  };
+
+  // Manda la recuperación al correo escrito; el enlace abre /admin › Configuración para poner la nueva.
+  const recuperar = async () => {
+    setError('');
+    setAviso('');
+    const correo = email.trim();
+    if (!correo) {
+      setError('Escribe tu correo arriba y vuelve a dar clic en "¿Olvidaste tu contraseña?".');
+      return;
+    }
+    setEnviando(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(correo, { redirectTo: window.location.origin + '/admin' });
+    setEnviando(false);
+    if (error) setError('No se pudo mandar el correo. Intenta en unos minutos.');
+    else setAviso(`Si ${correo} tiene cuenta, le llegará un correo con los pasos. Revisa también spam.`);
   };
 
   if (estado === 'cargando') return <div className="min-h-screen bg-[#F6F7FB]" />;
@@ -58,7 +75,11 @@ export function PanelGuard({ children }: { children: ReactNode }) {
         <button disabled={enviando} className="bg-[#1A2E6C] text-white rounded-lg py-3 font-bold disabled:opacity-60">
           {enviando ? 'Entrando…' : 'Entrar'}
         </button>
-        <p className="text-sm text-[#5B6584]">¿Olvidaste tu contraseña? Avisa a sistemas.</p>
+        {aviso && <p role="status" className="text-[#1F6B42] bg-[#E3F4EA] rounded-lg px-4 py-3 text-base">{aviso}</p>}
+        <button type="button" onClick={recuperar} disabled={enviando}
+          className="text-base text-[#1A2E6C] underline font-semibold w-fit">
+          ¿Olvidaste tu contraseña?
+        </button>
       </form>
     </main>
   );
