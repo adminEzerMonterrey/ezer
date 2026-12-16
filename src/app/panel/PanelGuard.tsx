@@ -1,0 +1,65 @@
+import { useEffect, useState, type ReactNode, type FormEvent } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { supabase } from '../../supabaseClient';
+
+// Pide iniciar sesión (misma cuenta que /admin) antes de mostrar el panel.
+export function PanelGuard({ children }: { children: ReactNode }) {
+  const [estado, setEstado] = useState<'cargando' | 'fuera' | 'dentro'>('cargando');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [ver, setVer] = useState(false);
+  const [error, setError] = useState('');
+  const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setEstado(data.session ? 'dentro' : 'fuera'));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setEstado(s ? 'dentro' : 'fuera'));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const entrar = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setEnviando(true);
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    setEnviando(false);
+    if (error) setError('El correo o la contraseña no son correctos.');
+  };
+
+  if (estado === 'cargando') return <div className="min-h-screen bg-[#F6F7FB]" />;
+  if (estado === 'dentro') return <>{children}</>;
+
+  return (
+    <main className="min-h-screen bg-[#F6F7FB] flex items-center justify-center p-4 text-[18px]">
+      <form onSubmit={entrar} className="w-full max-w-[420px] bg-white rounded-2xl border border-[#DCE1EE] p-8 flex flex-col gap-5">
+        <div>
+          <p className="text-sm font-bold tracking-widest uppercase text-[#E8401C]">EZER · Voluntariado</p>
+          <h1 className="text-3xl font-extrabold text-[#1A2E6C] mt-1">Panel de Empresas</h1>
+          <p className="text-[#5B6584] mt-2">Entra con tu correo y contraseña de EZER.</p>
+        </div>
+        <label className="flex flex-col gap-1 font-semibold text-[#16244F]">
+          Correo
+          <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}
+            className="border border-[#BFC6D9] rounded-lg px-4 py-3 font-normal" />
+        </label>
+        <label className="flex flex-col gap-1 font-semibold text-[#16244F]">
+          Contraseña
+          <span className="relative">
+            <input type={ver ? 'text' : 'password'} required autoComplete="current-password" value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full border border-[#BFC6D9] rounded-lg px-4 py-3 pr-12 font-normal" />
+            <button type="button" onClick={() => setVer(!ver)} aria-label={ver ? 'Ocultar contraseña' : 'Ver contraseña'}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5B6584]">
+              {ver ? <EyeOff size={22} /> : <Eye size={22} />}
+            </button>
+          </span>
+        </label>
+        {error && <p role="alert" className="text-[#9E2A10] bg-[#FDE3DD] rounded-lg px-4 py-3">{error}</p>}
+        <button disabled={enviando} className="bg-[#1A2E6C] text-white rounded-lg py-3 font-bold disabled:opacity-60">
+          {enviando ? 'Entrando…' : 'Entrar'}
+        </button>
+        <p className="text-sm text-[#5B6584]">¿Olvidaste tu contraseña? Avisa a sistemas.</p>
+      </form>
+    </main>
+  );
+}
