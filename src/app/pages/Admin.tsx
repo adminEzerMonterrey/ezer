@@ -5,7 +5,8 @@ import { AddPartnerForm } from '../components/AddPartnerForm';
 import { ImportEventsButton } from '../components/ImportEventsButton';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
-import { Trash2, LogOut, Pencil, Download, Eye, EyeOff } from 'lucide-react';
+import { Trash2, LogOut, Pencil, Download, Eye, EyeOff, LayoutDashboard } from 'lucide-react';
+import { Link } from 'react-router';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '../components/ui/dialog';
 import { supabase } from '../../supabaseClient';
 import { formatSpotsRange } from '../eventSpots';
@@ -476,6 +477,12 @@ export function Admin() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
             <h1 style={{ color: '#1A2E6C', fontWeight: 800, fontSize: '32px' }}>Panel de Control (Eventos)</h1>
             <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+              <Link
+                to="/panel/empresas"
+                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', backgroundColor: '#E8401C', color: '#FFFFFF', borderRadius: '8px', fontWeight: 600, textDecoration: 'none' }}
+              >
+                <LayoutDashboard size={16} /> Panel de Empresas
+              </Link>
               <button
                 onClick={handleExportInterestLeads}
                 disabled={exportLoading}
