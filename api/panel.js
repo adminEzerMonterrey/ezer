@@ -389,6 +389,14 @@ export default async function handler(req, res) {
     return res.status(200).json(await vistaTablero(q));
   } catch (e) {
     console.error('[panel]', e);
-    return res.status(502).json({ message: 'No pudimos leer Airtable. Intenta en un minuto.' });
+    const m = String(e?.message || '');
+    let causa = 'error desconocido';
+    if (m.includes('Falta AIRTABLE_TOKEN')) causa = 'falta AIRTABLE_TOKEN en Vercel';
+    else if (/respondió 401/.test(m)) causa = 'Airtable rechazó el token (401: inválido o vencido)';
+    else if (/respondió 403/.test(m)) causa = 'el token no tiene permiso de lectura o acceso a la base (403)';
+    else if (/UNKNOWN_FIELD_NAME/.test(m)) causa = 'un campo cambió de nombre en Airtable: ' + (m.match(/"([^"]+)"/)?.[1] || '');
+    else if (/respondió 429/.test(m)) causa = 'demasiadas consultas (429)';
+    else if (/respondió \d+/.test(m)) causa = m.slice(0, 160);
+    return res.status(502).json({ message: `No pudimos leer Airtable (${causa}).` });
   }
 }
