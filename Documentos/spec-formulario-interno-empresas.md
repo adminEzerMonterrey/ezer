@@ -112,16 +112,35 @@ También debe reflejarse en el monto de la cotización.
 
 ---
 
-## Sección 5 — Datos fiscales
+## Sección 5 — Datos fiscales — ELIMINADA (12 de septiembre de 2026)
 
-⚠️ **Estas tres escriben en Organizaciones** (`tblTGoIoCoRRr6dPf`), no en Eventos. `E-4` tiene que
-resolver el vínculo Evento → Organización antes de escribirlas.
+**Se quita del todo esta sección.** En la primera reunión no se levantan datos fiscales (RFC, Razón
+social, Uso CFDI) — la empresa casi nunca los trae a la mano en ese momento. `E-4` ya no los escribe
+en ningún lado ni sincroniza nada a Organizaciones por este camino.
+
+**Dónde se capturan ahora:** una sola vez, en el Fillout de datos fiscales del Sprint 5 (`E-7`), ver
+`Documentos/spec-formulario-fiscal-empresas.md`. Antes se pedían dos veces (aquí y en la etapa
+fiscal); con este cambio se piden una sola vez.
+
+**Impacto en las plantillas:** la Cotización y el Convenio de este formulario (`E-4`) ya no llevan
+los marcadores `Razon_Social`, `RFC_Empresa` ni `Uso_CFDI` — hay que borrarlos a mano de los dos
+Google Docs plantilla si siguen ahí como texto literal sin reemplazar.
+
+---
+
+## Sección 6 — Coordinador de EZER (pendiente de agregar)
+
+**Falta agregar esta pregunta al formulario real.** Hoy el Responsable se asigna solo por turnos en
+`E-1` (alternando Mia/Adri), pero quien realmente toma la reunión puede ser otra persona del equipo.
 
 | # | Pregunta | Tipo en Fillout | Campo destino |
 |---|---|---|---|
-| 13 | RFC | Texto corto | `RFC` |
-| 14 | Razón social | Texto corto | `Razón social` |
-| 15 | Uso de CFDI | Texto corto | `Uso CFDI` |
+| 16 | ¿Quién de EZER estará a cargo de este evento? | Desplegable · opción única | `Responsable` (Eventos) |
+
+**Opciones exactas (deben coincidir con Airtable):** `Mia` · `Adri` · `Ana Cris` · `Gabi`
+
+Al enviarse, sobreescribe el `Responsable` asignado por turnos en `E-1` con quien el equipo confirme
+en la reunión.
 
 ---
 

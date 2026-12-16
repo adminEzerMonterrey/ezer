@@ -6,7 +6,7 @@ import { ImportEventsButton } from '../components/ImportEventsButton';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { Trash2, LogOut, Pencil, Download, Eye, EyeOff, LayoutDashboard } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '../components/ui/dialog';
 import { supabase } from '../../supabaseClient';
 import { formatSpotsRange } from '../eventSpots';
