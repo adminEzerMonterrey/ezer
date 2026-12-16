@@ -41,7 +41,7 @@ export const PASOS = [
   { n: 20, nombre: 'Invitación a otra jornada', etapa: 4, espera: 'empresa', siguiente: 'Si la empresa contesta, empieza otra vez en el paso 1.' },
 ];
 
-const lleno = (v) => {
+export const lleno = (v) => {
   if (v === undefined || v === null || v === false || v === '' || v === 0) return false;
   if (Array.isArray(v)) return v.length > 0;
   return true;

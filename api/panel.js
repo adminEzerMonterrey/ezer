@@ -5,12 +5,13 @@
 //   GET /api/panel?vista=asociaciones       → una tarjeta por asociación (pasos 1–8)
 //   GET /api/panel?vista=fichaAsociacion&id=recXXXX → una asociación con su camino, convenio, perfil y eventos
 //   GET /api/panel?vista=calendario&mes=2026-12 → eventos, cursos y reuniones del mes
+//   GET /api/panel?vista=cobranza&anio=2026   → eventos cotizados por estado de cobro, con totales
 //   Opcional: &pruebas=1 incluye registros ZZ / DEMO; &cancelados=1 incluye cancelados e inactivos.
 //
 // Requiere sesión de Supabase (mismo login que /admin). Nunca lee datos fiscales.
 import { createClient } from '@supabase/supabase-js';
 import { applyCors } from './_utils.js';
-import { PASOS, ETAPAS, estadoDeEvento } from './_pasos.js';
+import { PASOS, ETAPAS, estadoDeEvento, lleno } from './_pasos.js';
 import { PASOS_ASOC, ETAPAS_ASOC, estadoDeAsociacion } from './_pasos_asoc.js';
 
 const BASE = 'appZA6fc9TRQz2upb';
@@ -428,6 +429,71 @@ async function vistaCalendario(q) {
   return { actualizado: new Date(t).toISOString(), mes, items };
 }
 
+// ---------- Cobranza ----------
+// Solo fechas y casillas del cobro; nunca datos fiscales ni el archivo del comprobante.
+
+const CAMPOS_COBRO = [
+  '🟦 Evento', '🟦 Empresa', '🟩 Fase', '🟩 Responsable', '🟦 Fecha', '🟦 Folio cotizacion',
+  '🟩 Monto', '🟦 Monto total cotizacion', '🟦 Fecha de cotizacion enviada', '🟦 Datos fiscales recibidos en',
+  '🟩 Recibo enviado a la empresa', '🟩 Comprobante recibido', '🟦 Fecha de pago confirmado',
+  '🟩 Cancelar evento', '🟩 Cancela EZER', '🟦 Cotización PDF',
+];
+const LIGA_VERIFICAR = 'https://airtable.com/appZA6fc9TRQz2upb/pagsH2VTdZ8KEOoaP';
+export const COLUMNAS_COBRO = [
+  { id: 'cotizada', nombre: 'Cotización enviada', espera: 'Esperando datos fiscales de la empresa' },
+  { id: 'porPagar', nombre: 'Por pagar', espera: 'Esperando el pago de la empresa' },
+  { id: 'porVerificar', nombre: 'Por verificar', espera: 'Le toca al equipo: revisar el banco y marcar Confirmar pago' },
+  { id: 'pagado', nombre: 'Pagado', espera: 'Listo' },
+];
+const diasDesde = (f, hoy = Date.now()) => (f ? Math.max(0, Math.floor((hoy - new Date(String(f).slice(0, 10) + 'T12:00:00Z')) / 864e5)) : null);
+
+export function cobroDeEvento(r, hoy = Date.now()) {
+  const c = r.fields;
+  const enviada = c['🟦 Fecha de cotizacion enviada'];
+  if (!enviada) return null;
+  const cancelado = c['🟩 Fase'] === 'Cancelado' || Boolean(c['🟩 Cancelar evento']) || Boolean(c['🟩 Cancela EZER']);
+  const pagado = c['🟦 Fecha de pago confirmado'];
+  const comprobante = lleno(c[CAMPO_COMPROBANTE]) || Boolean(c['🟩 Comprobante recibido']);
+  const columna = pagado ? 'pagado' : comprobante ? 'porVerificar' : (c['🟩 Recibo enviado a la empresa'] || c['🟦 Datos fiscales recibidos en']) ? 'porPagar' : 'cotizada';
+  const desde = columna === 'pagado' ? pagado : columna === 'porPagar' ? (c['🟦 Datos fiscales recibidos en'] || enviada) : enviada;
+  const dias = diasDesde(desde, hoy);
+  // Semáforo en días naturales: al equipo le toca rápido; a la empresa se le da más margen.
+  let color = 'verde';
+  if (columna === 'porVerificar') color = dias >= 3 ? 'rojo' : dias >= 1 ? 'amarillo' : 'verde';
+  else if (columna !== 'pagado') color = dias >= 15 ? 'rojo' : dias >= 7 ? 'amarillo' : 'verde';
+  const monto = c['🟦 Monto total cotizacion'] ?? c['🟩 Monto'] ?? null;
+  return {
+    id: r.id, empresa: c['🟦 Empresa'] || 'Sin empresa', evento: c['🟦 Evento'] || '',
+    folio: c['🟦 Folio cotizacion'] || null, responsable: c['🟩 Responsable'] || null,
+    fechaEvento: c['🟦 Fecha'] || null, monto: typeof monto === 'number' ? monto : Number(monto) || null,
+    columna, cotizadaEl: enviada, pagadoEl: pagado || null, dias, color, cancelado,
+    texto: columna === 'pagado' ? 'Pagado' : color === 'rojo' ? 'Atrasado' : color === 'amarillo' ? 'Revisar' : 'A tiempo',
+    cotizacionPdf: c['🟦 Cotización PDF'] || null,
+    liga: columna === 'porVerificar' ? LIGA_VERIFICAR : null,
+  };
+}
+
+let cacheCobro = { t: 0, eventos: null };
+async function vistaCobranza(q) {
+  if (!cacheCobro.eventos || Date.now() - cacheCobro.t >= CACHE_MS) {
+    const eventos = await airtable(T_EVENTOS, conCampos([...CAMPOS_COBRO, CAMPO_COMPROBANTE], {
+      filterByFormula: "NOT({🟦 Fecha de cotizacion enviada}='')",
+    }));
+    cacheCobro = { t: Date.now(), eventos };
+  }
+  let tarjetas = cacheCobro.eventos.map((r) => cobroDeEvento(r)).filter(Boolean);
+  if (q.pruebas !== '1') tarjetas = tarjetas.filter((t) => !esPrueba(t.empresa) && !esPrueba(t.evento));
+  if (q.cancelados !== '1') tarjetas = tarjetas.filter((t) => !t.cancelado);
+  const anio = /^\d{4}$/.test(q.anio || '') ? q.anio : new Date().toLocaleDateString('en-CA', { timeZone: ZONA }).slice(0, 4);
+  // Pagados: solo los del año elegido, para que la columna no crezca sin fin.
+  tarjetas = tarjetas.filter((t) => t.columna !== 'pagado' || String(t.pagadoEl).startsWith(anio));
+  const totales = Object.fromEntries(COLUMNAS_COBRO.map((col) => {
+    const l = tarjetas.filter((t) => t.columna === col.id);
+    return [col.id, { cuantos: l.length, monto: l.reduce((a, t) => a + (t.monto || 0), 0) }];
+  }));
+  return { actualizado: new Date(cacheCobro.t).toISOString(), anio, columnas: COLUMNAS_COBRO, totales, tarjetas };
+}
+
 export default async function handler(req, res) {
   if (applyCors(req, res, 'GET,OPTIONS')) return;
   if (req.method !== 'GET') return res.status(405).json({ message: 'Method Not Allowed' });
@@ -448,6 +514,7 @@ export default async function handler(req, res) {
       const ficha = await vistaFichaAsociacion(q.id);
       return ficha ? res.status(200).json(ficha) : res.status(404).json({ message: 'No encontramos esa asociación.' });
     }
+    if (q.vista === 'cobranza') return res.status(200).json(await vistaCobranza(q));
     if (q.vista === 'calendario') return res.status(200).json(await vistaCalendario(q));
     if (q.vista === 'asociaciones') return res.status(200).json(await vistaAsociaciones(q));
     return res.status(200).json(await vistaTablero(q));

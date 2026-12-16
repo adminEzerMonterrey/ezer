@@ -122,3 +122,24 @@ test('calendario: eventos y reuniones del mes, hora de Monterrey, sin cancelados
   const enero = await llamar({ vista: 'calendario', mes: '2027-01' });
   assert.deepEqual(enero.body.items.map((i) => i.tipo), ['curso']);
 });
+
+test('cobranza: columna, semáforo y totales; nunca regresa el comprobante', async () => {
+  const { cobroDeEvento } = await import('./panel.js');
+  const hoy = new Date('2026-12-16T18:00:00Z').getTime();
+  const ev = (f) => ({ id: 'recCOB00000000001', fields: { '🟦 Empresa': 'X', '🟩 Monto': 1000, ...f } });
+  assert.equal(cobroDeEvento(ev({}), hoy), null);
+  const c1 = cobroDeEvento(ev({ '🟦 Fecha de cotizacion enviada': '2026-12-12' }), hoy);
+  assert.deepEqual([c1.columna, c1.dias, c1.color], ['cotizada', 4, 'verde']);
+  const c2 = cobroDeEvento(ev({ '🟦 Fecha de cotizacion enviada': '2026-11-20', '🟦 Datos fiscales recibidos en': '2026-11-25', '🟩 Recibo enviado a la empresa': true }), hoy);
+  assert.deepEqual([c2.columna, c2.dias, c2.color], ['porPagar', 21, 'rojo']);
+  const c3 = cobroDeEvento(ev({ '🟦 Fecha de cotizacion enviada': '2026-12-01', '🟩 Comprobante recibido': true }), hoy);
+  assert.deepEqual([c3.columna, c3.color, Boolean(c3.liga)], ['porVerificar', 'rojo', true]);
+  const c4 = cobroDeEvento(ev({ '🟦 Fecha de cotizacion enviada': '2026-12-01', '🟦 Fecha de pago confirmado': '2026-12-10', '🟦 Monto total cotizacion': 56000 }), hoy);
+  assert.deepEqual([c4.columna, c4.texto, c4.monto], ['pagado', 'Pagado', 56000]);
+
+  const { code, body } = await llamar({ vista: 'cobranza', anio: '2026' });
+  assert.equal(code, 200);
+  assert.deepEqual(body.tarjetas.map((t) => [t.empresa, t.columna]), [['Cementos', 'porVerificar']]);
+  assert.equal(body.totales.porVerificar.cuantos, 1);
+  assert.ok(!JSON.stringify(body).includes('secreto'));
+});

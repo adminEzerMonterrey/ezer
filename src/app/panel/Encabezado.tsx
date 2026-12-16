@@ -6,6 +6,7 @@ const SECCIONES = [
   { to: '/panel/empresas', texto: 'Empresas' },
   { to: '/panel/asociaciones', texto: 'Asociaciones' },
   { to: '/panel/calendario', texto: 'Calendario' },
+  { to: '/panel/cobranza', texto: 'Cobranza' },
 ];
 
 export function Encabezado({ titulo, cargando, onActualizar }: { titulo: string; cargando: boolean; onActualizar: () => void }) {

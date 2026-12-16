@@ -25,6 +25,7 @@ const TableroAsociaciones = lazy(() => import("./panel/TableroEmpresas").then((m
 const FichaEmpresa = lazy(() => import("./panel/FichaEmpresa").then((m) => ({ default: m.FichaEmpresa })));
 const FichaAsociacion = lazy(() => import("./panel/FichaAsociacion").then((m) => ({ default: m.FichaAsociacion })));
 const Calendario = lazy(() => import("./panel/Calendario").then((m) => ({ default: m.Calendario })));
+const Cobranza = lazy(() => import("./panel/Cobranza").then((m) => ({ default: m.Cobranza })));
 const PanelGuard = lazy(() => import("./panel/PanelGuard").then((m) => ({ default: m.PanelGuard })));
 const MontemorelosPage = lazy(() => import("./pages/universidades/Montemorelos").then((m) => ({ default: m.MontemorelosPage })));
 
@@ -204,6 +205,13 @@ export default function App() {
           <Suspense fallback={<RouteFallback />}>
             <PanelGuard>
               <Calendario />
+            </PanelGuard>
+          </Suspense>
+        } />
+        <Route path="/panel/cobranza" element={
+          <Suspense fallback={<RouteFallback />}>
+            <PanelGuard>
+              <Cobranza />
             </PanelGuard>
           </Suspense>
         } />
