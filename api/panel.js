@@ -6,6 +6,7 @@
 //   GET /api/panel?vista=fichaAsociacion&id=recXXXX → una asociación con su camino, convenio, perfil y eventos
 //   GET /api/panel?vista=calendario&mes=2026-12 → eventos, cursos y reuniones del mes
 //   GET /api/panel?vista=cobranza&anio=2026   → eventos cotizados por estado de cobro, con totales
+//   GET /api/panel?vista=impacto&anio=2026    → voluntarios, horas, calificación por mes, empresa y asociación
 //   Opcional: &pruebas=1 incluye registros ZZ / DEMO; &cancelados=1 incluye cancelados e inactivos.
 //
 // Requiere sesión de Supabase (mismo login que /admin). Nunca lee datos fiscales.
@@ -494,6 +495,79 @@ async function vistaCobranza(q) {
   return { actualizado: new Date(cacheCobro.t).toISOString(), anio, columnas: COLUMNAS_COBRO, totales, tarjetas };
 }
 
+// ---------- Impacto ----------
+
+const CAMPOS_IMPACTO = [
+  '🟦 Evento', '🟦 Empresa', '🟦 Asociación', '🟩 Fase', '🟦 Fecha', '🟩 Fecha de cierre',
+  '🟩 Voluntarios asistentes', '🟩 Horas por voluntario', '🟦 Horas de voluntariado', '🟩 Beneficiarios atendidos',
+  '🟦 Calificacion promedio', '🟦 Feedbacks recibidos', '🟩 Cancelar evento', '🟩 Cancela EZER',
+];
+const FASES_REALIZADO = ['09 Evento realizado', '10 Cerrado'];
+const num = (v) => { const n = Number(Array.isArray(v) ? v[0] : v); return Number.isFinite(n) ? n : null; };
+
+export function resumenImpacto(registros, anio) {
+  const eventos = registros
+    .filter((r) => FASES_REALIZADO.includes(r.fields['🟩 Fase']) && !r.fields['🟩 Cancelar evento'] && !r.fields['🟩 Cancela EZER'])
+    .map((r) => {
+      const c = r.fields;
+      const voluntarios = num(c['🟩 Voluntarios asistentes']);
+      return {
+        id: r.id, empresa: c['🟦 Empresa'] || 'Sin empresa', evento: c['🟦 Evento'] || '',
+        asociacion: primero(c['🟦 Asociación']) || null,
+        dia: String(c['🟦 Fecha'] || c['🟩 Fecha de cierre'] || '').slice(0, 10),
+        cerrado: c['🟩 Fase'] === '10 Cerrado',
+        voluntarios, horas: num(c['🟦 Horas de voluntariado']) ?? (voluntarios != null && num(c['🟩 Horas por voluntario']) != null ? voluntarios * num(c['🟩 Horas por voluntario']) : null),
+        beneficiarios: num(c['🟩 Beneficiarios atendidos']),
+        calificacion: num(c['🟦 Calificacion promedio']), feedbacks: num(c['🟦 Feedbacks recibidos']) || 0,
+      };
+    })
+    .filter((e) => e.dia.startsWith(anio));
+
+  const suma = (l, k) => l.reduce((a, e) => a + (e[k] || 0), 0);
+  // Calificación: promedio de los eventos que tienen, pesado por cuántos feedbacks tuvo cada uno.
+  const promedio = (l) => {
+    const con = l.filter((e) => e.calificacion != null);
+    const peso = con.reduce((a, e) => a + (e.feedbacks || 1), 0);
+    return peso ? Math.round((con.reduce((a, e) => a + e.calificacion * (e.feedbacks || 1), 0) / peso) * 10) / 10 : null;
+  };
+  const agrupar = (clave) => {
+    const m = new Map();
+    eventos.forEach((e) => { const k = e[clave]; if (k) m.set(k, [...(m.get(k) || []), e]); });
+    return [...m].map(([nombre, l]) => ({ nombre, eventos: l.length, voluntarios: suma(l, 'voluntarios'), horas: suma(l, 'horas'), calificacion: promedio(l) }))
+      .sort((a, b) => b.horas - a.horas || b.eventos - a.eventos);
+  };
+  const meses = Array.from({ length: 12 }, (_, i) => {
+    const l = eventos.filter((e) => e.dia.slice(5, 7) === String(i + 1).padStart(2, '0'));
+    return { mes: i + 1, eventos: l.length, voluntarios: suma(l, 'voluntarios'), horas: suma(l, 'horas') };
+  });
+  return {
+    anio,
+    totales: {
+      eventos: eventos.length, voluntarios: suma(eventos, 'voluntarios'), horas: suma(eventos, 'horas'),
+      beneficiarios: suma(eventos, 'beneficiarios'), calificacion: promedio(eventos),
+      empresas: new Set(eventos.map((e) => e.empresa)).size, asociaciones: new Set(eventos.map((e) => e.asociacion).filter(Boolean)).size,
+    },
+    meses, porEmpresa: agrupar('empresa'), porAsociacion: agrupar('asociacion'),
+    // Realizados a los que les falta capturar voluntarios u horas: el reporte sale incompleto sin eso.
+    sinCapturar: eventos.filter((e) => e.voluntarios == null || e.horas == null)
+      .map(({ id, empresa, evento, dia }) => ({ id, empresa, evento, dia })),
+  };
+}
+
+let cacheImpacto = { t: 0, eventos: null };
+async function vistaImpacto(q) {
+  if (!cacheImpacto.eventos || Date.now() - cacheImpacto.t >= CACHE_MS) {
+    const eventos = await airtable(T_EVENTOS, conCampos(CAMPOS_IMPACTO, {
+      filterByFormula: "OR({🟩 Fase}='09 Evento realizado', {🟩 Fase}='10 Cerrado')",
+    }));
+    cacheImpacto = { t: Date.now(), eventos };
+  }
+  const anio = /^\d{4}$/.test(q.anio || '') ? q.anio : new Date().toLocaleDateString('en-CA', { timeZone: ZONA }).slice(0, 4);
+  let regs = cacheImpacto.eventos;
+  if (q.pruebas !== '1') regs = regs.filter((r) => !esPrueba(r.fields['🟦 Empresa']) && !esPrueba(r.fields['🟦 Evento']));
+  return { actualizado: new Date(cacheImpacto.t).toISOString(), ...resumenImpacto(regs, anio) };
+}
+
 export default async function handler(req, res) {
   if (applyCors(req, res, 'GET,OPTIONS')) return;
   if (req.method !== 'GET') return res.status(405).json({ message: 'Method Not Allowed' });
@@ -514,6 +588,7 @@ export default async function handler(req, res) {
       const ficha = await vistaFichaAsociacion(q.id);
       return ficha ? res.status(200).json(ficha) : res.status(404).json({ message: 'No encontramos esa asociación.' });
     }
+    if (q.vista === 'impacto') return res.status(200).json(await vistaImpacto(q));
     if (q.vista === 'cobranza') return res.status(200).json(await vistaCobranza(q));
     if (q.vista === 'calendario') return res.status(200).json(await vistaCalendario(q));
     if (q.vista === 'asociaciones') return res.status(200).json(await vistaAsociaciones(q));

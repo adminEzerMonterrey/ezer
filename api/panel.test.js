@@ -143,3 +143,23 @@ test('cobranza: columna, semáforo y totales; nunca regresa el comprobante', asy
   assert.equal(body.totales.porVerificar.cuantos, 1);
   assert.ok(!JSON.stringify(body).includes('secreto'));
 });
+
+test('impacto: solo realizados del año, totales, calificación pesada y faltantes', async () => {
+  const { resumenImpacto } = await import('./panel.js');
+  const r = (id, f) => ({ id, fields: { '🟦 Empresa': 'Cementos', '🟦 Asociación': ['Casa Hogar'], ...f } });
+  const regs = [
+    r('recI1', { '🟩 Fase': '10 Cerrado', '🟦 Fecha': '2026-03-10', '🟩 Voluntarios asistentes': 20, '🟦 Horas de voluntariado': 80, '🟦 Calificacion promedio': 5, '🟦 Feedbacks recibidos': 3 }),
+    r('recI2', { '🟩 Fase': '09 Evento realizado', '🟦 Fecha': '2026-03-25', '🟩 Voluntarios asistentes': 10, '🟩 Horas por voluntario': 4, '🟦 Calificacion promedio': 3, '🟦 Feedbacks recibidos': 1, '🟦 Empresa': 'Banco' }),
+    r('recI3', { '🟩 Fase': '09 Evento realizado', '🟦 Fecha': '2026-07-01' }),
+    r('recI4', { '🟩 Fase': '10 Cerrado', '🟦 Fecha': '2025-12-01', '🟩 Voluntarios asistentes': 99 }),
+    r('recI5', { '🟩 Fase': '08 Recordatorios', '🟦 Fecha': '2026-05-01', '🟩 Voluntarios asistentes': 50 }),
+  ];
+  const x = resumenImpacto(regs, '2026');
+  assert.deepEqual([x.totales.eventos, x.totales.voluntarios, x.totales.horas, x.totales.empresas], [3, 30, 120, 2]);
+  assert.equal(x.totales.calificacion, 4.5);
+  assert.deepEqual([x.meses[2].eventos, x.meses[2].horas], [2, 120]);
+  assert.deepEqual(x.sinCapturar.map((e) => e.id), ['recI3']);
+  assert.equal(x.porEmpresa[0].nombre, 'Cementos');
+  const { code } = await llamar({ vista: 'impacto', anio: '2026' });
+  assert.equal(code, 200);
+});
