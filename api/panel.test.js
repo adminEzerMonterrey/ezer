@@ -16,10 +16,10 @@ const EVENTOS = [
     '🟩 Fase': '05 Cotización enviada', '🟦 Fecha de cotizacion enviada': '2026-12-01', '🟦 Fecha segunda reunion': '2026-12-03',
     '🟦 Órdenes': ['recX'], '🟦 Datos fiscales recibidos en': '2026-12-04', '🟩 Recibo enviado a la empresa': true,
     '🟩 Comprobante de pago': [{ url: 'secreto' }],
-    '🟦 Fecha': '2026-12-20', '🟦 Horario del evento': '9:00 a 13:00', '🟩 Lugar del evento': 'Casa Hogar',
+    '🟩 Fecha estimada': '2026-12-20', '🟦 Fecha': '20/12/2026', '🟦 Horario del evento': '9:00 a 13:00', '🟩 Lugar del evento': 'Casa Hogar',
     '🟦 Fecha segunda reunion': '2026-12-03T16:30:00.000Z', '🟦 Fecha del curso': '2027-01-05T15:00:00.000Z' } },
   { id: 'recAAAAAAAAAAAAA2', createdTime: '2026-12-01T00:00:00Z', fields: {
-    '🟦 Evento': 'Posada', '🟦 Empresa': 'Cementos', '🟩 Organización': ['recORG0000000001'], '🟩 Fase': 'Cancelado', '🟦 Fecha': '2026-12-10' } },
+    '🟦 Evento': 'Posada', '🟦 Empresa': 'Cementos', '🟩 Organización': ['recORG0000000001'], '🟩 Fase': 'Cancelado', '🟩 Fecha estimada': '2026-12-10', '🟦 Fecha': '10/12/2026' } },
   { id: 'recAAAAAAAAAAAAA3', createdTime: '2026-12-01T00:00:00Z', fields: {
     '🟦 Evento': 'Prueba · ZZ D15', '🟦 Empresa': 'ZZ D15 Empresa Prueba', '🟩 Fase': '02 Reunión' } },
 ];
@@ -157,11 +157,11 @@ test('impacto: solo realizados del año, totales, calificación pesada y faltant
   const { resumenImpacto } = await import('./panel.js');
   const r = (id, f) => ({ id, fields: { '🟦 Empresa': 'Cementos', '🟦 Asociación': ['Casa Hogar'], ...f } });
   const regs = [
-    r('recI1', { '🟩 Fase': '10 Cerrado', '🟦 Fecha': '2026-03-10', '🟩 Voluntarios asistentes': 20, '🟦 Horas de voluntariado': 80, '🟦 Calificacion promedio': 5, '🟦 Feedbacks recibidos': 3 }),
-    r('recI2', { '🟩 Fase': '09 Evento realizado', '🟦 Fecha': '2026-03-25', '🟩 Voluntarios asistentes': 10, '🟩 Horas por voluntario': 4, '🟦 Calificacion promedio': 3, '🟦 Feedbacks recibidos': 1, '🟦 Empresa': 'Banco' }),
-    r('recI3', { '🟩 Fase': '09 Evento realizado', '🟦 Fecha': '2026-07-01' }),
-    r('recI4', { '🟩 Fase': '10 Cerrado', '🟦 Fecha': '2025-12-01', '🟩 Voluntarios asistentes': 99 }),
-    r('recI5', { '🟩 Fase': '08 Recordatorios', '🟦 Fecha': '2026-05-01', '🟩 Voluntarios asistentes': 50 }),
+    r('recI1', { '🟩 Fase': '10 Cerrado', '🟩 Fecha estimada': '2026-03-10', '🟦 Fecha': '10/3/2026', '🟩 Voluntarios asistentes': 20, '🟦 Horas de voluntariado': 80, '🟦 Calificacion promedio': 5, '🟦 Feedbacks recibidos': 3 }),
+    r('recI2', { '🟩 Fase': '09 Evento realizado', '🟩 Fecha estimada': '2026-03-25', '🟦 Fecha': '25/3/2026', '🟩 Voluntarios asistentes': 10, '🟩 Horas por voluntario': 4, '🟦 Calificacion promedio': 3, '🟦 Feedbacks recibidos': 1, '🟦 Empresa': 'Banco' }),
+    r('recI3', { '🟩 Fase': '09 Evento realizado', '🟩 Fecha estimada': '2026-07-01', '🟦 Fecha': '1/7/2026' }),
+    r('recI4', { '🟩 Fase': '10 Cerrado', '🟩 Fecha estimada': '2025-12-01', '🟦 Fecha': '1/12/2025', '🟩 Voluntarios asistentes': 99 }),
+    r('recI5', { '🟩 Fase': '08 Recordatorios', '🟩 Fecha estimada': '2026-05-01', '🟦 Fecha': '1/5/2026', '🟩 Voluntarios asistentes': 50 }),
   ];
   const x = resumenImpacto(regs, '2026');
   assert.deepEqual([x.totales.eventos, x.totales.voluntarios, x.totales.horas, x.totales.empresas], [3, 30, 120, 2]);

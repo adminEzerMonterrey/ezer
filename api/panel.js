@@ -41,7 +41,7 @@ const CAMPOS_PASO = [
   '🟦 Fecha de cotizacion enviada', '🟦 Cotizacion Doc ID', '🟦 Fecha de reunión',
   '🟦 Fecha de recordatorios', '🟩 Fecha confirmada',
 ];
-const CAMPOS_TARJETA = ['🟦 Evento', '🟦 Empresa', '🟩 Organización', '🟩 Responsable', '🟦 Fecha'];
+const CAMPOS_TARJETA = ['🟦 Evento', '🟦 Empresa', '🟩 Organización', '🟩 Responsable', '🟩 Fecha confirmada', '🟩 Fecha estimada'];
 const CAMPOS_FICHA = [
   '🟦 Folio cotizacion', '🟦 Asociación', '🟩 Monto', '🟦 Monto total cotizacion', '🟦 Horario del evento',
   '🟩 Lugar del evento', '🟩 Acompanante EZER', '🟦 Contacto', '🟦 Teléfono del contacto', '🟩 Motivo de cancelacion',
@@ -153,6 +153,8 @@ function diasHabiles(desde, hasta = new Date()) {
   return Math.max(0, n - 1);
 }
 
+// '🟦 Fecha' en Airtable es texto 'D/M/YYYY' (para las páginas simples): aquí se leen las fechas reales.
+const fechaEvento = (c) => c['🟩 Fecha confirmada'] || c['🟩 Fecha estimada'] || null;
 const primero = (v) => (Array.isArray(v) ? v[0] : v);
 
 function semaforo(paso, campos, creado) {
@@ -178,7 +180,7 @@ function tarjeta(r) {
     empresa: c['🟦 Empresa'] || primero(c['🟦 Empresa nombre']) || 'Sin empresa',
     evento: c['🟦 Evento'] || '',
     responsable: c['🟩 Responsable'] || null,
-    fechaEvento: c['🟦 Fecha'] || null,
+    fechaEvento: fechaEvento(c),
   };
   if (estado.tipo !== 'paso') return { ...base, estado: estado.tipo };
   const p = estado.paso;
@@ -377,7 +379,7 @@ async function vistaFicha(id) {
 // ---------- Calendario ----------
 
 const CAMPOS_CAL = [
-  '🟦 Evento', '🟦 Empresa', '🟩 Fase', '🟩 Responsable', '🟩 Fecha confirmada', '🟦 Fecha',
+  '🟦 Evento', '🟦 Empresa', '🟩 Fase', '🟩 Responsable', '🟩 Fecha confirmada', '🟩 Fecha estimada',
   '🟦 Horario del evento', '🟩 Lugar del evento', '🟩 Acompanante EZER', '🟦 Asociación',
   '🟦 Fecha del curso', '🟩 Lugar del curso', '🟦 Fecha de reunión', '🟦 Fecha segunda reunion',
   '🟦 Fecha tercera reunion', '🟦 Fecha reunion asociacion', '🟩 Cancelar evento', '🟩 Cancela EZER',
@@ -409,7 +411,7 @@ export function itemsDeEvento(r) {
     responsable: c['🟩 Responsable'] || null, cancelado,
   };
   const items = [];
-  const fecha = c['🟦 Fecha'];
+  const fecha = fechaEvento(c);
   if (fecha) {
     items.push({ ...base, tipo: 'evento', dia: String(fecha).slice(0, 10), hora: c['🟦 Horario del evento'] || null,
       confirmado: Boolean(c['🟩 Fecha confirmada']), lugar: c['🟩 Lugar del evento'] || null,
@@ -444,7 +446,7 @@ async function vistaCalendario(q) {
 // Solo fechas y casillas del cobro; nunca datos fiscales ni el archivo del comprobante.
 
 const CAMPOS_COBRO = [
-  '🟦 Evento', '🟦 Empresa', '🟩 Fase', '🟩 Responsable', '🟦 Fecha', '🟦 Folio cotizacion',
+  '🟦 Evento', '🟦 Empresa', '🟩 Fase', '🟩 Responsable', '🟩 Fecha confirmada', '🟩 Fecha estimada', '🟦 Folio cotizacion',
   '🟩 Monto', '🟦 Monto total cotizacion', '🟦 Fecha de cotizacion enviada', '🟦 Datos fiscales recibidos en',
   '🟩 Recibo enviado a la empresa', '🟩 Comprobante recibido', '🟦 Fecha de pago confirmado',
   '🟩 Cancelar evento', '🟩 Cancela EZER', '🟦 Cotización PDF',
@@ -476,7 +478,7 @@ export function cobroDeEvento(r, hoy = Date.now()) {
   return {
     id: r.id, empresa: c['🟦 Empresa'] || 'Sin empresa', evento: c['🟦 Evento'] || '',
     folio: c['🟦 Folio cotizacion'] || null, responsable: c['🟩 Responsable'] || null,
-    fechaEvento: c['🟦 Fecha'] || null, monto: typeof monto === 'number' ? monto : Number(monto) || null,
+    fechaEvento: fechaEvento(c), monto: typeof monto === 'number' ? monto : Number(monto) || null,
     columna, cotizadaEl: enviada, pagadoEl: pagado || null, dias, color, cancelado,
     texto: columna === 'pagado' ? 'Pagado' : color === 'rojo' ? 'Atrasado' : color === 'amarillo' ? 'Revisar' : 'A tiempo',
     cotizacionPdf: c['🟦 Cotización PDF'] || null,
@@ -508,7 +510,7 @@ async function vistaCobranza(q) {
 // ---------- Impacto ----------
 
 const CAMPOS_IMPACTO = [
-  '🟦 Evento', '🟦 Empresa', '🟦 Asociación', '🟩 Fase', '🟦 Fecha', '🟩 Fecha de cierre',
+  '🟦 Evento', '🟦 Empresa', '🟦 Asociación', '🟩 Fase', '🟩 Fecha confirmada', '🟩 Fecha estimada', '🟩 Fecha de cierre',
   '🟩 Voluntarios asistentes', '🟩 Horas por voluntario', '🟦 Horas de voluntariado', '🟩 Beneficiarios atendidos',
   '🟦 Calificacion promedio', '🟦 Feedbacks recibidos', '🟩 Cancelar evento', '🟩 Cancela EZER',
 ];
@@ -524,7 +526,7 @@ export function resumenImpacto(registros, anio) {
       return {
         id: r.id, empresa: c['🟦 Empresa'] || 'Sin empresa', evento: c['🟦 Evento'] || '',
         asociacion: primero(c['🟦 Asociación']) || null,
-        dia: String(c['🟦 Fecha'] || c['🟩 Fecha de cierre'] || '').slice(0, 10),
+        dia: String(fechaEvento(c) || c['🟩 Fecha de cierre'] || '').slice(0, 10),
         cerrado: c['🟩 Fase'] === '10 Cerrado',
         voluntarios, horas: num(c['🟦 Horas de voluntariado']) ?? (voluntarios != null && num(c['🟩 Horas por voluntario']) != null ? voluntarios * num(c['🟩 Horas por voluntario']) : null),
         beneficiarios: num(c['🟩 Beneficiarios atendidos']),
