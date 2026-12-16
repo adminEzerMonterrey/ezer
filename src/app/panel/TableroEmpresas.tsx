@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, NavLink, useSearchParams } from 'react-router-dom';
 import { LogOut, RefreshCw, ExternalLink } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
 import { COLORES, fechaCorta, pedirPanel, SinSesion, type Tablero, type Tarjeta } from './api';
@@ -9,11 +9,22 @@ const ESPERA: Record<string, string> = {
   admin: 'Le toca a administración',
   empresa: 'Esperando a la empresa',
   'empresa y asociación': 'Esperando a empresa y asociación',
+  asociación: 'Esperando a la asociación',
   sistema: 'Sale solo',
 };
 const nosToca = (t: Tarjeta) => t.espera === 'equipo' || t.espera === 'admin';
 
+type Tipo = 'empresas' | 'asociaciones';
+const TOTAL: Record<Tipo, number> = { empresas: 20, asociaciones: 8 };
+
 export function TableroEmpresas() {
+  return <TableroPanel tipo="empresas" />;
+}
+export function TableroAsociaciones() {
+  return <TableroPanel tipo="asociaciones" />;
+}
+
+function TableroPanel({ tipo }: { tipo: Tipo }) {
   const [params, setParams] = useSearchParams();
   const [datos, setDatos] = useState<Tablero | null>(null);
   const [error, setError] = useState('');
@@ -30,7 +41,7 @@ export function TableroEmpresas() {
     setCargando(true);
     setError('');
     try {
-      setDatos(await pedirPanel<Tablero>({ vista: 'tablero', ...(pruebas ? { pruebas: '1' } : {}) }));
+      setDatos(await pedirPanel<Tablero>({ vista: tipo === 'empresas' ? 'tablero' : 'asociaciones', ...(pruebas ? { pruebas: '1' } : {}) }));
     } catch (e) {
       if (e instanceof SinSesion) await supabase.auth.signOut();
       else setError(e instanceof Error ? e.message : 'No se pudo cargar el panel.');
@@ -38,7 +49,7 @@ export function TableroEmpresas() {
       setCargando(false);
     }
   };
-  useEffect(() => { cargar(); }, [pruebas]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setDatos(null); cargar(); }, [pruebas, tipo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cambiar = (k: string, v: string | null) => {
     const p = new URLSearchParams(params);
@@ -72,8 +83,16 @@ export function TableroEmpresas() {
         <div className="max-w-[1500px] mx-auto px-4 py-4 flex flex-wrap items-center gap-3 justify-between">
           <div>
             <p className="text-sm font-bold tracking-widest uppercase text-[#E8401C]">EZER · Voluntariado</p>
-            <h1 className="text-3xl font-extrabold text-[#1A2E6C]">Panel de Empresas</h1>
+            <h1 className="text-3xl font-extrabold text-[#1A2E6C]">Panel de {tipo === 'empresas' ? 'Empresas' : 'Asociaciones'}</h1>
           </div>
+          <nav className="flex gap-2" aria-label="Flujo">
+            {(['empresas', 'asociaciones'] as const).map((x) => (
+              <NavLink key={x} to={`/panel/${x}`}
+                className={({ isActive }) => `rounded-full px-5 py-2 font-bold border-2 border-[#1A2E6C] ${isActive ? 'bg-[#1A2E6C] text-white' : 'bg-white text-[#1A2E6C]'}`}>
+                {x === 'empresas' ? 'Empresas' : 'Asociaciones'}
+              </NavLink>
+            ))}
+          </nav>
           <div className="flex gap-2">
             <button onClick={cargar} className="flex items-center gap-2 border border-[#BFC6D9] rounded-lg px-4 py-2 bg-white">
               <RefreshCw size={20} className={cargando ? 'animate-spin' : ''} /> Actualizar
@@ -92,7 +111,7 @@ export function TableroEmpresas() {
             className={`rounded-full px-5 py-2 font-bold border-2 ${meToca ? 'bg-[#E8401C] border-[#E8401C] text-white' : 'bg-white border-[#E8401C] text-[#E8401C]'}`}>
             👆 Me toca
           </button>
-          <input type="search" placeholder="Buscar empresa o evento" value={buscar} onChange={(e) => cambiar('q', e.target.value || null)}
+          <input type="search" placeholder={tipo === 'empresas' ? 'Buscar empresa o evento' : 'Buscar asociación'} value={buscar} onChange={(e) => cambiar('q', e.target.value || null)}
             className="border border-[#BFC6D9] rounded-lg px-4 py-2 min-w-[260px] bg-white" />
           <label className="flex items-center gap-2 text-[#5B6584] text-base">
             <input type="checkbox" checked={pruebas} onChange={(e) => cambiar('pruebas', e.target.checked ? '1' : null)} className="w-5 h-5" />
@@ -144,12 +163,18 @@ export function TableroEmpresas() {
                     </h2>
                     <div className="flex flex-col gap-3">
                       {lista.length === 0 && <p className="text-base text-[#5B6584]">Nada aquí.</p>}
-                      {lista.map((t) => <TarjetaEvento key={t.id} t={t} />)}
+                      {lista.map((t) => <TarjetaEvento key={t.id} t={t} total={TOTAL[tipo]} />)}
                     </div>
                   </section>
                 );
               })}
             </div>
+            {datos.resumen && (
+              <p className="text-base text-[#5B6584]">
+                Además: <b>{datos.resumen.directorio}</b> del directorio por invitar y <b>{datos.resumen.sinRespuesta}</b> sin respuesta (no aparecen en el tablero).{' '}
+                <a href="https://airtable.com/appZA6fc9TRQz2upb/pag06YrND3XbeUgTZ" target="_blank" rel="noreferrer" className="underline text-[#1A2E6C]">Verlas en Airtable</a>
+              </p>
+            )}
             <p className="text-sm text-[#5B6584]">Datos de Airtable, actualizados {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}.</p>
           </>
         )}
@@ -158,7 +183,7 @@ export function TableroEmpresas() {
   );
 }
 
-function TarjetaEvento({ t }: { t: Tarjeta }) {
+function TarjetaEvento({ t, total }: { t: Tarjeta; total: number }) {
   const c = COLORES[t.color ?? 'verde'];
   const contenido = (
     <>
@@ -169,7 +194,8 @@ function TarjetaEvento({ t }: { t: Tarjeta }) {
         </span>
       </div>
       {t.evento && <p className="text-base text-[#5B6584] leading-snug">{t.evento}</p>}
-      <p className="font-semibold">Paso {t.paso}/20 · {t.nombrePaso}</p>
+      <p className="font-semibold">Paso {t.paso}/{total} · {t.nombrePaso}</p>
+      {t.empresaVinculada && <p className="text-base">Con: <b>{t.empresaVinculada}</b></p>}
       <p className="text-base">
         <span className="font-semibold">{ESPERA[t.espera ?? ''] ?? ''}:</span> {t.siguiente}
       </p>
@@ -185,7 +211,7 @@ function TarjetaEvento({ t }: { t: Tarjeta }) {
       {t.tipo === 'evento'
         ? <Link to={`/panel/empresas/${t.id}`} className="flex flex-col gap-2 no-underline text-inherit hover:opacity-80">{contenido}</Link>
         : contenido}
-      {t.liga && nosToca(t) && (
+      {t.liga && (nosToca(t) || t.tipo === 'asociacion') && (
         <a href={t.liga} target="_blank" rel="noreferrer"
           className="mt-1 flex items-center justify-center gap-2 bg-[#E8401C] text-white rounded-lg py-2 font-bold">
           Hacerlo en Airtable <ExternalLink size={18} />

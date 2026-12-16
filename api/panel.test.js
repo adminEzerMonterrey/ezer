@@ -21,9 +21,16 @@ const EVENTOS = [
 ];
 const ORGS = [{ id: 'recORG0000000009', createdTime: '2026-12-10T00:00:00Z', fields: { '🟩 Nombre': 'Nueva SA' } }];
 
+const ASOCS = [
+  { id: 'recASO0000000001', createdTime: '2026-12-01T00:00:00Z', fields: { '🟩 Nombre': 'Casa Hogar', '🟩 Fase de asociación': 'Convenio enviado', '🟦 Convenio enviado (PDF procesado)': true } },
+  { id: 'recASO0000000002', createdTime: '2026-12-01T00:00:00Z', fields: { '🟩 Nombre': 'Banco de Ropa', '🟩 Fase de asociación': 'Directorio por invitar' } },
+  { id: 'recASO0000000003', createdTime: '2026-12-01T00:00:00Z', fields: { '🟩 Nombre': 'Albergue', '🟩 Fase de asociación': 'Sin respuesta' } },
+  { id: 'recASO0000000004', createdTime: '2026-12-01T00:00:00Z', fields: { '🟩 Nombre': 'Comedor', '🟩 Fase de asociación': 'Asociación Sin Reunión', '🟦 ⚠️ Contacto con problema': true } },
+];
 globalThis.fetch = async (url) => {
   const u = String(url);
   if (u.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'u1', email: 'equipo@ezer.org.mx', aud: 'authenticated' }), { status: 200 });
+  if (u.includes('tblTGoIoCoRRr6dPf') && decodeURIComponent(u).includes("='Asociación'")) return Response.json({ records: ASOCS });
   if (u.includes('tblTGoIoCoRRr6dPf')) return Response.json({ records: ORGS });
   const m = u.match(/tblpxjGTQuC3zS4U6\/(rec\w+)/);
   if (m) { const r = EVENTOS.find((e) => e.id === m[1]); return r ? Response.json(r) : new Response('', { status: 404 }); }
@@ -73,4 +80,14 @@ test('ficha: línea de tiempo y otros eventos de la empresa', async () => {
 test('ficha con id inválido o inexistente', async () => {
   assert.equal((await llamar({ vista: 'ficha', id: 'x' })).code, 400);
   assert.equal((await llamar({ vista: 'ficha', id: 'recZZZZZZZZZZZZZ9' })).code, 404);
+});
+
+test('asociaciones: pasos, resumen del directorio y aviso de correo con problema', async () => {
+  const { code, body } = await llamar({ vista: 'asociaciones' });
+  assert.equal(code, 200);
+  assert.deepEqual(body.resumen, { directorio: 1, sinRespuesta: 1 });
+  assert.deepEqual(body.tarjetas.map((t) => `${t.empresa}:${t.paso}`).sort(), ['Casa Hogar:5', 'Comedor:1']);
+  const c = body.tarjetas.find((t) => t.empresa === 'Comedor');
+  assert.equal(c.color, 'rojo');
+  assert.equal(c.espera, 'equipo');
 });

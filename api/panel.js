@@ -2,12 +2,14 @@
 //
 //   GET /api/panel?vista=tablero            → una tarjeta por evento + empresas sin evento (paso 0)
 //   GET /api/panel?vista=ficha&id=recXXXX   → un evento con su línea de tiempo y documentos
+//   GET /api/panel?vista=asociaciones       → una tarjeta por asociación (pasos 1–8)
 //   Opcional: &pruebas=1 incluye registros ZZ / DEMO; &cancelados=1 incluye cancelados e inactivos.
 //
 // Requiere sesión de Supabase (mismo login que /admin). Nunca lee datos fiscales.
 import { createClient } from '@supabase/supabase-js';
 import { applyCors } from './_utils.js';
 import { PASOS, ETAPAS, estadoDeEvento } from './_pasos.js';
+import { PASOS_ASOC, ETAPAS_ASOC, estadoDeAsociacion } from './_pasos_asoc.js';
 
 const BASE = 'appZA6fc9TRQz2upb';
 const T_EVENTOS = 'tblpxjGTQuC3zS4U6';
@@ -37,6 +39,12 @@ const CAMPOS_FICHA = [
   '🟩 Lugar del evento', '🟩 Acompanante EZER', '🟦 Contacto', '🟦 Teléfono del contacto', '🟩 Motivo de cancelacion',
   '🟦 Cotización PDF', '🟦 Convenio Empresa PDF', '🟦 Carpeta de fotos', '🟦 Calificacion promedio',
   '🟩 Voluntarios asistentes', '🟦 Horas de voluntariado',
+];
+const CAMPOS_ASOC = [
+  '🟩 Nombre', '🟩 Fase de asociación', '🟦 Folio', '🟩 Municipio', '🟦 Empresa vinculada',
+  '🟦 Eventos activos', '🟦 Perfil solicitado en', '🟦 Perfil actualizado en', '🟩 Convenio firmado',
+  '🟦 Convenio enviado (PDF procesado)', '🟦 Reunion capturada en', '🟦 Fecha de reunión',
+  '🟦 Promoción inicial enviada', '🟦 Fecha de promoción inicial enviada', '🟦 ⚠️ Contacto con problema',
 ];
 // El comprobante se pide solo para saber si existe; nunca se regresa el archivo.
 const CAMPO_COMPROBANTE = '🟩 Comprobante de pago';
@@ -114,6 +122,14 @@ async function datosTablero() {
   return cache;
 }
 
+let cacheAsoc = { t: 0, orgs: null };
+async function datosAsociaciones() {
+  if (cacheAsoc.orgs && Date.now() - cacheAsoc.t < CACHE_MS) return cacheAsoc;
+  const orgs = await airtable(T_ORGS, conCampos(CAMPOS_ASOC, { filterByFormula: "{🟩 Tipo}='Asociación'" }));
+  cacheAsoc = { t: Date.now(), orgs };
+  return cacheAsoc;
+}
+
 // ---------- Semáforo ----------
 
 function diasHabiles(desde, hasta = new Date()) {
@@ -181,6 +197,41 @@ async function vistaTablero(q) {
   if (q.pruebas !== '1') tarjetas = tarjetas.filter((t) => !esPrueba(t.empresa) && !esPrueba(t.evento));
   if (q.cancelados !== '1') tarjetas = tarjetas.filter((t) => t.estado === 'activo');
   return { actualizado: new Date(cache.t).toISOString(), etapas: ETAPAS, pasos: PASOS, tarjetas };
+}
+
+function tarjetaAsociacion(o) {
+  const c = o.fields;
+  const estado = estadoDeAsociacion(c);
+  const base = {
+    id: o.id, tipo: 'asociacion', empresa: c['🟩 Nombre'] || 'Sin nombre',
+    evento: [c['🟦 Folio'], c['🟩 Municipio']].filter(Boolean).join(' · '),
+    responsable: null, fechaEvento: null,
+    empresaVinculada: primero(c['🟦 Empresa vinculada']) || null,
+    problemaContacto: Boolean(c['🟦 ⚠️ Contacto con problema']),
+  };
+  if (estado.tipo !== 'paso') return { ...base, estado: estado.tipo };
+  const p = estado.paso;
+  const t = {
+    ...base, estado: 'activo', paso: p.n, nombrePaso: p.nombre, etapa: p.etapa, espera: p.espera,
+    siguiente: p.siguiente, liga: p.liga || null, ...semaforo(p, c, o.createdTime),
+  };
+  if (t.problemaContacto) Object.assign(t, { color: 'rojo', texto: 'Correo con problema', espera: 'equipo',
+    siguiente: 'Su correo rebotó o falta el contacto: corregirlo.', liga: 'https://airtable.com/appZA6fc9TRQz2upb/pagFco8VOaVSENSyS' });
+  return t;
+}
+
+async function vistaAsociaciones(q) {
+  const { orgs } = await datosAsociaciones();
+  let tarjetas = orgs.map(tarjetaAsociacion);
+  if (q.pruebas !== '1') tarjetas = tarjetas.filter((t) => !esPrueba(t.empresa));
+  const directorio = tarjetas.filter((t) => t.estado === 'directorio').length;
+  const sinRespuesta = tarjetas.filter((t) => t.estado === 'inactivo').length;
+  if (q.cancelados !== '1') tarjetas = tarjetas.filter((t) => t.estado === 'activo');
+  return {
+    actualizado: new Date(cacheAsoc.t).toISOString(), etapas: ETAPAS_ASOC,
+    pasos: PASOS_ASOC.map((p) => p && { n: p.n, nombre: p.nombre, etapa: p.etapa }),
+    resumen: { directorio, sinRespuesta }, tarjetas,
+  };
 }
 
 async function vistaFicha(id) {
@@ -251,6 +302,7 @@ export default async function handler(req, res) {
       const ficha = await vistaFicha(q.id);
       return ficha ? res.status(200).json(ficha) : res.status(404).json({ message: 'No encontramos ese evento.' });
     }
+    if (q.vista === 'asociaciones') return res.status(200).json(await vistaAsociaciones(q));
     return res.status(200).json(await vistaTablero(q));
   } catch (e) {
     console.error('[panel]', e);

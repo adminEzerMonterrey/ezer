@@ -4,12 +4,13 @@ export type Color = 'verde' | 'amarillo' | 'rojo';
 
 export type Tarjeta = {
   id: string;
-  tipo: 'evento' | 'empresa';
+  tipo: 'evento' | 'empresa' | 'asociacion';
+  empresaVinculada?: string | null;
   empresa: string;
   evento: string;
   responsable: string | null;
   fechaEvento: string | null;
-  estado: 'activo' | 'cancelado' | 'inactivo';
+  estado: 'activo' | 'cancelado' | 'inactivo' | 'directorio';
   paso?: number;
   nombrePaso?: string;
   etapa?: number;
@@ -24,7 +25,8 @@ export type Tarjeta = {
 export type Tablero = {
   actualizado: string;
   etapas: { n: string; pasos: string }[];
-  pasos: { n: number; nombre: string; etapa: number }[];
+  pasos: ({ n: number; nombre: string; etapa: number } | null)[];
+  resumen?: { directorio: number; sinRespuesta: number };
   tarjetas: Tarjeta[];
 };
 
