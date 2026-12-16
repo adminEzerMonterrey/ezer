@@ -100,14 +100,10 @@ const conCampos = (campos, extra = {}) => {
 };
 
 async function registro(tabla, id, campos) {
-  const p = new URLSearchParams();
-  campos.forEach((c) => p.append('fields[]', c));
-  const r = await fetch(`https://api.airtable.com/v0/${BASE}/${tabla}/${id}?${p}`, {
-    headers: { Authorization: `Bearer ${process.env.AIRTABLE_TOKEN}` },
-  });
-  if (r.status === 404) return null;
-  if (!r.ok) throw new Error(`Airtable respondió ${r.status}`);
-  return r.json();
+  // El endpoint de un solo registro no acepta fields[] (Airtable responde 422): se busca por RECORD_ID().
+  if (!/^rec[A-Za-z0-9]{14}$/.test(id)) return null;
+  const r = await airtable(tabla, conCampos(campos, { filterByFormula: `RECORD_ID()='${id}'`, maxRecords: '1' }));
+  return r[0] || null;
 }
 
 let cache = { t: 0, eventos: null, orgs: null };

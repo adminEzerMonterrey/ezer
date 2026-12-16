@@ -32,12 +32,12 @@ const ASOCS = [
 globalThis.fetch = async (url) => {
   const u = String(url);
   if (u.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'u1', email: 'equipo@ezer.org.mx', aud: 'authenticated' }), { status: 200 });
-  const a = u.match(/tblTGoIoCoRRr6dPf\/(rec\w+)/);
-  if (a) { const r = ASOCS.find((e) => e.id === a[1]); return r ? Response.json(r) : new Response('', { status: 404 }); }
+  // Como Airtable real: el endpoint de un registro no acepta fields[] (422).
+  if (/tbl\w+\/rec\w+\?.*fields/.test(decodeURIComponent(u))) return new Response('{"error":"INVALID_REQUEST"}', { status: 422 });
+  const rid = decodeURIComponent(u).match(/RECORD_ID\(\)='(rec\w+)'/);
+  if (rid) return Response.json({ records: [...EVENTOS, ...ASOCS].filter((e) => e.id === rid[1]) });
   if (u.includes('tblTGoIoCoRRr6dPf') && decodeURIComponent(u).includes("='Asociación'")) return Response.json({ records: ASOCS });
   if (u.includes('tblTGoIoCoRRr6dPf')) return Response.json({ records: ORGS });
-  const m = u.match(/tblpxjGTQuC3zS4U6\/(rec\w+)/);
-  if (m) { const r = EVENTOS.find((e) => e.id === m[1]); return r ? Response.json(r) : new Response('', { status: 404 }); }
   if (u.includes('tblpxjGTQuC3zS4U6')) return Response.json({ records: EVENTOS });
   throw new Error('fetch inesperado ' + u);
 };
