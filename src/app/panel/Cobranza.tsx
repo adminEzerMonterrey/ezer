@@ -4,6 +4,7 @@ import { ExternalLink, FileText } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
 import { COLORES, fechaCorta, pedirPanel, SinSesion, type Color } from './api';
 import { Encabezado } from './Encabezado';
+import { BarraFiltros, Buscador, Interruptor, Selector } from './Filtros';
 
 type Cobro = {
   id: string;
@@ -79,25 +80,17 @@ export function Cobranza() {
       <Encabezado titulo="Cobranza" cargando={cargando} onActualizar={cargar} />
 
       <div className="max-w-[1500px] mx-auto px-4 py-5 flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <input type="search" placeholder="Buscar empresa, evento o folio" value={buscar} onChange={(e) => cambiar('q', e.target.value || null)}
-            className="border border-[#BFC6D9] rounded-lg px-4 py-2 min-w-[280px] bg-white" />
-          <label className="flex items-center gap-2 font-semibold">
-            Pagados de
-            <select value={anio} onChange={(e) => cambiar('anio', e.target.value === anioActual ? null : e.target.value)}
-              className="border border-[#BFC6D9] rounded-lg px-3 py-2 bg-white font-normal">
-              {[0, 1, 2].map((i) => String(Number(anioActual) - i)).map((a) => <option key={a}>{a}</option>)}
-            </select>
-          </label>
-          <label className="flex items-center gap-2 text-[#5B6584] text-base">
-            <input type="checkbox" checked={cancelados} onChange={(e) => cambiar('cancelados', e.target.checked ? '1' : null)} className="w-5 h-5" />
-            Ver cancelados
-          </label>
-          <label className="flex items-center gap-2 text-[#5B6584] text-base">
-            <input type="checkbox" checked={pruebas} onChange={(e) => cambiar('pruebas', e.target.checked ? '1' : null)} className="w-5 h-5" />
-            Ver registros de prueba
-          </label>
-        </div>
+        <BarraFiltros
+          activos={[buscar, anio !== anioActual, cancelados, pruebas].filter(Boolean).length}
+          onLimpiar={() => setParams(new URLSearchParams(), { replace: true })}
+          extras={<>
+            <Interruptor activo={cancelados} onCambio={(v) => cambiar('cancelados', v ? '1' : null)} texto="Cancelados" />
+            <Interruptor activo={pruebas} onCambio={(v) => cambiar('pruebas', v ? '1' : null)} texto="Registros de prueba" />
+          </>}>
+          <Buscador valor={buscar} onCambio={(v) => cambiar('q', v)} texto="Buscar empresa o folio" />
+          <Selector etiqueta="Pagados de" valor={anio} opciones={[0, 1, 2].map((i) => String(Number(anioActual) - i))}
+            onCambio={(v) => cambiar('anio', v === anioActual ? null : v)} />
+        </BarraFiltros>
 
         {error && <p role="alert" className="bg-[#FDE3DD] text-[#9E2A10] rounded-lg px-4 py-3">{error}</p>}
         {cargando && !datos && <p className="text-[#5B6584]">Cargando…</p>}
@@ -160,7 +153,7 @@ export function Cobranza() {
             </div>
 
             <p className="text-sm text-[#5B6584]">
-              Datos de Airtable, actualizados {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}.
+              Datos de Airtable, actualizados {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })} ·
               El monto es el total de la cotización (incluye el curso si lo lleva). No se muestran datos fiscales.
             </p>
           </>

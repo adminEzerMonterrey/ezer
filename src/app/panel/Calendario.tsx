@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
 import { pedirPanel, SinSesion } from './api';
 import { Encabezado } from './Encabezado';
+import { BarraFiltros, Interruptor, Opciones } from './Filtros';
 
 type Item = {
   eventoId: string;
@@ -23,10 +24,10 @@ type Item = {
 type Respuesta = { actualizado: string; mes: string; items: Item[] };
 
 // Cada tipo lleva color y palabra: nunca solo color.
-const TIPOS: Record<Item['tipo'], { texto: string; fondo: string; borde: string; letra: string }> = {
-  evento: { texto: 'Evento', fondo: '#E3F4EA', borde: '#2E9B5F', letra: '#1F6B42' },
-  curso: { texto: 'Curso', fondo: '#EEE8FB', borde: '#7B5CC4', letra: '#4B3390' },
-  reunion: { texto: 'Reunión', fondo: '#E4ECFB', borde: '#1A2E6C', letra: '#1A2E6C' },
+const TIPOS: Record<Item['tipo'], { texto: string; plural: string; fondo: string; borde: string; letra: string }> = {
+  evento: { texto: 'Evento', plural: 'Eventos', fondo: '#E3F4EA', borde: '#2E9B5F', letra: '#1F6B42' },
+  curso: { texto: 'Curso', plural: 'Cursos', fondo: '#EEE8FB', borde: '#7B5CC4', letra: '#4B3390' },
+  reunion: { texto: 'Reunión', plural: 'Reuniones', fondo: '#E4ECFB', borde: '#1A2E6C', letra: '#1A2E6C' },
 };
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
@@ -116,29 +117,17 @@ export function Calendario() {
           )}
         </div>
 
-        {/* Filtros: el botón de cada tipo también es la leyenda */}
-        <div className="flex flex-wrap items-center gap-3">
-          <button onClick={() => cambiar('tipo', null)} aria-pressed={!tipo}
-            className={`rounded-full px-5 py-2 font-bold border-2 border-[#1A2E6C] ${!tipo ? 'bg-[#1A2E6C] text-white' : 'bg-white text-[#1A2E6C]'}`}>
-            Todo
-          </button>
-          {(Object.keys(TIPOS) as Item['tipo'][]).map((k) => (
-            <button key={k} onClick={() => cambiar('tipo', tipo === k ? null : k)} aria-pressed={tipo === k}
-              className="rounded-full px-5 py-2 font-bold border-2"
-              style={tipo === k ? { background: TIPOS[k].borde, borderColor: TIPOS[k].borde, color: '#fff' }
-                : { background: TIPOS[k].fondo, borderColor: TIPOS[k].borde, color: TIPOS[k].letra }}>
-              {TIPOS[k].texto}s
-            </button>
-          ))}
-          <label className="flex items-center gap-2 text-[#5B6584] text-base">
-            <input type="checkbox" checked={cancelados} onChange={(e) => cambiar('cancelados', e.target.checked ? '1' : null)} className="w-5 h-5" />
-            Ver cancelados
-          </label>
-          <label className="flex items-center gap-2 text-[#5B6584] text-base">
-            <input type="checkbox" checked={pruebas} onChange={(e) => cambiar('pruebas', e.target.checked ? '1' : null)} className="w-5 h-5" />
-            Ver registros de prueba
-          </label>
-        </div>
+        {/* El botón de cada tipo también es la leyenda de colores */}
+        <BarraFiltros
+          activos={[tipo, cancelados, pruebas].filter(Boolean).length}
+          onLimpiar={() => { const p = new URLSearchParams(); if (params.get('mes')) p.set('mes', params.get('mes')!); setParams(p, { replace: true }); }}
+          extras={<>
+            <Interruptor activo={cancelados} onCambio={(v) => cambiar('cancelados', v ? '1' : null)} texto="Cancelados" />
+            <Interruptor activo={pruebas} onCambio={(v) => cambiar('pruebas', v ? '1' : null)} texto="Registros de prueba" />
+          </>}>
+          <Opciones etiqueta="Ver" valor={tipo} onCambio={(v) => cambiar('tipo', v)}
+            opciones={[{ valor: null, texto: 'Todo' }, ...(Object.keys(TIPOS) as Item['tipo'][]).map((k) => ({ valor: k, texto: TIPOS[k].plural, color: TIPOS[k].borde }))]} />
+        </BarraFiltros>
 
         {error && <p role="alert" className="bg-[#FDE3DD] text-[#9E2A10] rounded-lg px-4 py-3">{error}</p>}
         {cargando && !datos && <p className="text-[#5B6584]">Cargando…</p>}
@@ -184,7 +173,7 @@ export function Calendario() {
             </div>
 
             <p className="text-sm text-[#5B6584]">
-              Datos de Airtable, actualizados {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}.
+              Datos de Airtable, actualizados {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })} ·
               Los eventos “por confirmar” usan la fecha estimada.
             </p>
           </>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ExternalLink } from 'lucide-react';
 import { Encabezado } from './Encabezado';
+import { BarraFiltros, BotonFiltro, Buscador, Interruptor } from './Filtros';
 import { supabase } from '../../supabaseClient';
 import { COLORES, fechaCorta, pedirPanel, SinSesion, type Tablero, type Tarjeta } from './api';
 
@@ -83,26 +84,20 @@ function TableroPanel({ tipo }: { tipo: Tipo }) {
       <Encabezado titulo={`Panel de ${tipo === 'empresas' ? 'Empresas' : 'Asociaciones'}`} cargando={cargando} onActualizar={cargar} />
 
       <div className="max-w-[1500px] mx-auto px-4 py-5 flex flex-col gap-4">
-        {/* Filtros */}
-        <div className="flex flex-wrap items-center gap-3">
-          <button onClick={() => cambiar('toca', meToca ? null : '1')} aria-pressed={meToca}
-            className={`rounded-full px-5 py-2 font-bold border-2 ${meToca ? 'bg-[#E8401C] border-[#E8401C] text-white' : 'bg-white border-[#E8401C] text-[#E8401C]'}`}>
-            👆 Me toca
-          </button>
-          <input type="search" placeholder={tipo === 'empresas' ? 'Buscar empresa o evento' : 'Buscar asociación'} value={buscar} onChange={(e) => cambiar('q', e.target.value || null)}
-            className="border border-[#BFC6D9] rounded-lg px-4 py-2 min-w-[260px] bg-white" />
-          <label className="flex items-center gap-2 text-[#5B6584] text-base">
-            <input type="checkbox" checked={pruebas} onChange={(e) => cambiar('pruebas', e.target.checked ? '1' : null)} className="w-5 h-5" />
-            Ver registros de prueba
-          </label>
+        <BarraFiltros
+          activos={[meToca, buscar, paso !== null || etapa !== null, pruebas].filter(Boolean).length}
+          onLimpiar={() => setParams(new URLSearchParams(), { replace: true })}
+          extras={<Interruptor activo={pruebas} onCambio={(v) => cambiar('pruebas', v ? '1' : null)} texto="Registros de prueba" />}>
+          <Buscador valor={buscar} onCambio={(v) => cambiar('q', v)} texto={tipo === 'empresas' ? 'Buscar empresa o evento' : 'Buscar asociación'} />
+          <BotonFiltro activo={meToca} onCambio={(v) => cambiar('toca', v ? '1' : null)}>👆 Me toca</BotonFiltro>
           {filtroTexto && (
-            <span className="flex items-center gap-2 bg-[#1A2E6C] text-white rounded-full pl-4 pr-2 py-1">
+            <span className="flex items-center gap-2 bg-[#1A2E6C] text-white rounded-lg pl-4 pr-1 py-1 font-semibold">
               {filtroTexto}
               <button onClick={() => { const p = new URLSearchParams(params); p.delete('paso'); p.delete('etapa'); setParams(p, { replace: true }); }}
-                aria-label="Quitar filtro" className="bg-white/20 rounded-full w-7 h-7">✕</button>
+                aria-label="Quitar filtro de paso" className="bg-white/20 hover:bg-white/30 rounded-md w-8 h-8">✕</button>
             </span>
           )}
-        </div>
+        </BarraFiltros>
 
         {/* Leyenda */}
         <div className="flex flex-wrap gap-4 text-base text-[#5B6584]">

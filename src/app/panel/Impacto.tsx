@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import { fechaCorta, pedirPanel, SinSesion } from './api';
 import { Encabezado } from './Encabezado';
+import { BarraFiltros, Interruptor, Selector } from './Filtros';
 
 type Grupo = { nombre: string; eventos: number; voluntarios: number; horas: number; calificacion: number | null };
 type Respuesta = {
@@ -56,19 +57,13 @@ export function Impacto() {
       <Encabezado titulo="Impacto" cargando={cargando} onActualizar={cargar} />
 
       <div className="max-w-[1500px] mx-auto px-4 py-5 flex flex-col gap-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 font-semibold">
-            Año
-            <select value={anio} onChange={(e) => cambiar('anio', e.target.value === anioActual ? null : e.target.value)}
-              className="border border-[#BFC6D9] rounded-lg px-3 py-2 bg-white font-normal">
-              {[0, 1, 2].map((i) => String(Number(anioActual) - i)).map((a) => <option key={a}>{a}</option>)}
-            </select>
-          </label>
-          <label className="flex items-center gap-2 text-[#5B6584] text-base">
-            <input type="checkbox" checked={pruebas} onChange={(e) => cambiar('pruebas', e.target.checked ? '1' : null)} className="w-5 h-5" />
-            Ver registros de prueba
-          </label>
-        </div>
+        <BarraFiltros
+          activos={[anio !== anioActual, pruebas].filter(Boolean).length}
+          onLimpiar={() => setParams(new URLSearchParams(), { replace: true })}
+          extras={<Interruptor activo={pruebas} onCambio={(v) => cambiar('pruebas', v ? '1' : null)} texto="Registros de prueba" />}>
+          <Selector etiqueta="Año" valor={anio} opciones={[0, 1, 2].map((i) => String(Number(anioActual) - i))}
+            onCambio={(v) => cambiar('anio', v === anioActual ? null : v)} />
+        </BarraFiltros>
 
         {error && <p role="alert" className="bg-[#FDE3DD] text-[#9E2A10] rounded-lg px-4 py-3">{error}</p>}
         {cargando && !datos && <p className="text-[#5B6584]">Cargando…</p>}
@@ -112,7 +107,7 @@ export function Impacto() {
 
             <p className="text-sm text-[#5B6584]">
               Cuenta los eventos en fase “Evento realizado” o “Cerrado” con fecha en {datos.anio}. Horas = voluntarios × horas por voluntario.
-              La calificación pesa más los eventos con más respuestas. Actualizado {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}.
+              La calificación pesa más los eventos con más respuestas. Actualizado {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}
             </p>
           </>
         )}

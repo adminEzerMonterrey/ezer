@@ -7,6 +7,7 @@
 //   GET /api/panel?vista=calendario&mes=2026-12 → eventos, cursos y reuniones del mes
 //   GET /api/panel?vista=cobranza&anio=2026   → eventos cotizados por estado de cobro, con totales
 //   GET /api/panel?vista=impacto&anio=2026    → voluntarios, horas, calificación por mes, empresa y asociación
+//   GET /api/panel?vista=permisos             → { cobranza: true|false } para mostrar u ocultar la pestaña
 //   Opcional: &pruebas=1 incluye registros ZZ / DEMO; &cancelados=1 incluye cancelados e inactivos.
 //
 // Requiere sesión de Supabase (mismo login que /admin). Nunca lee datos fiscales.
@@ -58,6 +59,12 @@ const CAMPO_COMPROBANTE = '🟩 Comprobante de pago';
 const correosPermitidos = () =>
   (process.env.PANEL_EMAILS || process.env.ADMIN_EMAILS || '')
     .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+
+// Cobranza: solo admin. COBRANZA_EMAILS si existe; si no, ADMIN_EMAILS. Lista vacía = nadie.
+const correosCobranza = () =>
+  (process.env.COBRANZA_EMAILS || process.env.ADMIN_EMAILS || '')
+    .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+const veCobranza = (user) => correosCobranza().includes(String(user?.email || '').toLowerCase());
 
 async function usuarioDeSesion(req) {
   const auth = req.headers.authorization || '';
@@ -589,7 +596,11 @@ export default async function handler(req, res) {
       return ficha ? res.status(200).json(ficha) : res.status(404).json({ message: 'No encontramos esa asociación.' });
     }
     if (q.vista === 'impacto') return res.status(200).json(await vistaImpacto(q));
-    if (q.vista === 'cobranza') return res.status(200).json(await vistaCobranza(q));
+    if (q.vista === 'permisos') return res.status(200).json({ cobranza: veCobranza(s.user) });
+    if (q.vista === 'cobranza') {
+      if (!veCobranza(s.user)) return res.status(403).json({ message: 'La cobranza solo la ve la cuenta de administración.' });
+      return res.status(200).json(await vistaCobranza(q));
+    }
     if (q.vista === 'calendario') return res.status(200).json(await vistaCalendario(q));
     if (q.vista === 'asociaciones') return res.status(200).json(await vistaAsociaciones(q));
     return res.status(200).json(await vistaTablero(q));

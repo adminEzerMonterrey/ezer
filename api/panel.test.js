@@ -6,7 +6,9 @@ import assert from 'node:assert/strict';
 process.env.AIRTABLE_TOKEN = 'prueba';
 process.env.VITE_SUPABASE_URL = 'https://x.supabase.co';
 process.env.VITE_SUPABASE_ANON_KEY = 'anon';
-process.env.PANEL_EMAILS = 'equipo@ezer.org.mx';
+process.env.PANEL_EMAILS = 'equipo@ezer.org.mx,admin@ezer.org.mx';
+process.env.ADMIN_EMAILS = 'admin@ezer.org.mx';
+let correoSesion = 'equipo@ezer.org.mx';
 
 const EVENTOS = [
   { id: 'recAAAAAAAAAAAAA1', createdTime: '2026-12-01T00:00:00Z', fields: {
@@ -33,7 +35,7 @@ const ASOCS = [
 ];
 globalThis.fetch = async (url) => {
   const u = String(url);
-  if (u.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'u1', email: 'equipo@ezer.org.mx', aud: 'authenticated' }), { status: 200 });
+  if (u.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'u1', email: correoSesion, aud: 'authenticated' }), { status: 200 });
   // Como Airtable real: el endpoint de un registro no acepta fields[] (422).
   if (/tbl\w+\/rec\w+\?.*fields/.test(decodeURIComponent(u))) return new Response('{"error":"INVALID_REQUEST"}', { status: 422 });
   const rid = decodeURIComponent(u).match(/RECORD_ID\(\)='(rec\w+)'/);
@@ -137,7 +139,12 @@ test('cobranza: columna, semáforo y totales; nunca regresa el comprobante', asy
   const c4 = cobroDeEvento(ev({ '🟦 Fecha de cotizacion enviada': '2026-12-01', '🟦 Fecha de pago confirmado': '2026-12-10', '🟦 Monto total cotizacion': 56000 }), hoy);
   assert.deepEqual([c4.columna, c4.texto, c4.monto], ['pagado', 'Pagado', 56000]);
 
+  assert.equal((await llamar({ vista: 'cobranza', anio: '2026' })).code, 403);
+  assert.equal((await llamar({ vista: 'permisos' })).body.cobranza, false);
+  correoSesion = 'admin@ezer.org.mx';
+  assert.equal((await llamar({ vista: 'permisos' })).body.cobranza, true);
   const { code, body } = await llamar({ vista: 'cobranza', anio: '2026' });
+  correoSesion = 'equipo@ezer.org.mx';
   assert.equal(code, 200);
   assert.deepEqual(body.tarjetas.map((t) => [t.empresa, t.columna]), [['Cementos', 'porVerificar']]);
   assert.equal(body.totales.porVerificar.cuantos, 1);
