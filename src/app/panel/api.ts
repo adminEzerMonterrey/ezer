@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { supabase } from '../../supabaseClient';
 
 export type Color = 'verde' | 'amarillo' | 'rojo';
@@ -55,4 +56,24 @@ export function fechaCorta(iso: string | null | undefined) {
   if (!iso) return '';
   const d = new Date(iso.length === 10 ? iso + 'T12:00:00' : iso);
   return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+// Vuelve a cargar cada minuto mientras la pestaña está a la vista, y al regresar a ella.
+// Pausado con la pestaña oculta para no gastar consultas a Airtable.
+export const AUTO_MS = 60 * 1000;
+export function useAutoActualizar(cargar: () => void) {
+  const ref = useRef(cargar);
+  ref.current = cargar;
+  useEffect(() => {
+    let ultima = Date.now();
+    const tocar = () => { ultima = Date.now(); ref.current(); };
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') tocar();
+    }, AUTO_MS);
+    const alVolver = () => {
+      if (document.visibilityState === 'visible' && Date.now() - ultima >= AUTO_MS) tocar();
+    };
+    document.addEventListener('visibilitychange', alVolver);
+    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', alVolver); };
+  }, []);
 }

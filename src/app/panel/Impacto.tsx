@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
-import { fechaCorta, pedirPanel, SinSesion } from './api';
+import { fechaCorta, pedirPanel, SinSesion, useAutoActualizar } from './api';
 import { Encabezado } from './Encabezado';
 import { BarraFiltros, Interruptor, Selector } from './Filtros';
 
@@ -36,11 +36,11 @@ export function Impacto() {
     setParams(p, { replace: true });
   };
 
-  const cargar = async () => {
+  const cargar = async (fresco = false) => {
     setCargando(true);
     setError('');
     try {
-      setDatos(await pedirPanel<Respuesta>({ vista: 'impacto', anio, ...(pruebas ? { pruebas: '1' } : {}) }));
+      setDatos(await pedirPanel<Respuesta>({ vista: 'impacto', ...(fresco ? { fresco: '1' } : {}), anio, ...(pruebas ? { pruebas: '1' } : {}) }));
     } catch (e) {
       if (e instanceof SinSesion) await supabase.auth.signOut();
       else setError(e instanceof Error ? e.message : 'No se pudo cargar el impacto.');
@@ -49,12 +49,13 @@ export function Impacto() {
     }
   };
   useEffect(() => { cargar(); }, [anio, pruebas]); // eslint-disable-line react-hooks/exhaustive-deps
+  useAutoActualizar(() => cargar());
 
   const t = datos?.totales;
 
   return (
     <main className="min-h-screen bg-[#F6F7FB] text-[#16244F] text-[18px] leading-relaxed">
-      <Encabezado titulo="Impacto" cargando={cargando} onActualizar={cargar} />
+      <Encabezado titulo="Impacto" cargando={cargando} onActualizar={() => cargar(true)} />
 
       <div className="max-w-[1500px] mx-auto px-4 py-5 flex flex-col gap-5">
         <BarraFiltros
@@ -107,7 +108,7 @@ export function Impacto() {
 
             <p className="text-sm text-[#5B6584]">
               Cuenta los eventos en fase “Evento realizado” o “Cerrado” con fecha en {datos.anio}. Horas = voluntarios × horas por voluntario.
-              La calificación pesa más los eventos con más respuestas. Actualizado {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}
+              La calificación pesa más los eventos con más respuestas. Se actualiza solo cada minuto; última vez: {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}
             </p>
           </>
         )}

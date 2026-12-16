@@ -4,7 +4,7 @@ import { ExternalLink } from 'lucide-react';
 import { Encabezado } from './Encabezado';
 import { BarraFiltros, BotonFiltro, Buscador, Interruptor } from './Filtros';
 import { supabase } from '../../supabaseClient';
-import { COLORES, fechaCorta, pedirPanel, SinSesion, type Tablero, type Tarjeta } from './api';
+import { COLORES, fechaCorta, pedirPanel, SinSesion, type Tablero, type Tarjeta, useAutoActualizar } from './api';
 
 const ESPERA: Record<string, string> = {
   equipo: 'Le toca al equipo',
@@ -39,11 +39,11 @@ function TableroPanel({ tipo }: { tipo: Tipo }) {
   const buscar = params.get('q') || '';
   const pruebas = params.get('pruebas') === '1';
 
-  const cargar = async () => {
+  const cargar = async (fresco = false) => {
     setCargando(true);
     setError('');
     try {
-      setDatos(await pedirPanel<Tablero>({ vista: tipo === 'empresas' ? 'tablero' : 'asociaciones', ...(pruebas ? { pruebas: '1' } : {}) }));
+      setDatos(await pedirPanel<Tablero>({ vista: tipo === 'empresas' ? 'tablero' : 'asociaciones', ...(fresco ? { fresco: '1' } : {}), ...(pruebas ? { pruebas: '1' } : {}) }));
     } catch (e) {
       if (e instanceof SinSesion) await supabase.auth.signOut();
       else setError(e instanceof Error ? e.message : 'No se pudo cargar el panel.');
@@ -52,6 +52,7 @@ function TableroPanel({ tipo }: { tipo: Tipo }) {
     }
   };
   useEffect(() => { setDatos(null); cargar(); }, [pruebas, tipo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useAutoActualizar(() => cargar());
 
   const cambiar = (k: string, v: string | null) => {
     const p = new URLSearchParams(params);
@@ -81,7 +82,7 @@ function TableroPanel({ tipo }: { tipo: Tipo }) {
 
   return (
     <main className="min-h-screen bg-[#F6F7FB] text-[#16244F] text-[18px] leading-relaxed">
-      <Encabezado titulo={`Panel de ${tipo === 'empresas' ? 'Empresas' : 'Asociaciones'}`} cargando={cargando} onActualizar={cargar} />
+      <Encabezado titulo={`Panel de ${tipo === 'empresas' ? 'Empresas' : 'Asociaciones'}`} cargando={cargando} onActualizar={() => cargar(true)} />
 
       <div className="max-w-[1500px] mx-auto px-4 py-5 flex flex-col gap-4">
         <BarraFiltros
@@ -148,7 +149,7 @@ function TableroPanel({ tipo }: { tipo: Tipo }) {
                 <a href="https://airtable.com/appZA6fc9TRQz2upb/pag06YrND3XbeUgTZ" target="_blank" rel="noreferrer" className="underline text-[#1A2E6C]">Verlas en Airtable</a>
               </p>
             )}
-            <p className="text-sm text-[#5B6584]">Datos de Airtable, actualizados {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}.</p>
+            <p className="text-sm text-[#5B6584]">Datos de Airtable; se actualizan solos cada minuto. Última vez: {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}.</p>
           </>
         )}
       </div>

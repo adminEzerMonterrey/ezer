@@ -33,8 +33,10 @@ const ASOCS = [
   { id: 'recASO0000000003', createdTime: '2026-12-01T00:00:00Z', fields: { '🟩 Nombre': 'Albergue', '🟩 Fase de asociación': 'Sin respuesta' } },
   { id: 'recASO0000000004', createdTime: '2026-12-01T00:00:00Z', fields: { '🟩 Nombre': 'Comedor', '🟩 Fase de asociación': 'Asociación Sin Reunión', '🟦 ⚠️ Contacto con problema': true } },
 ];
+let consultasAirtable = 0;
 globalThis.fetch = async (url) => {
   const u = String(url);
+  if (u.includes('api.airtable.com')) consultasAirtable++;
   if (u.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'u1', email: correoSesion, aud: 'authenticated' }), { status: 200 });
   // Como Airtable real: el endpoint de un registro no acepta fields[] (422).
   if (/tbl\w+\/rec\w+\?.*fields/.test(decodeURIComponent(u))) return new Response('{"error":"INVALID_REQUEST"}', { status: 422 });
@@ -169,4 +171,23 @@ test('impacto: solo realizados del año, totales, calificación pesada y faltant
   assert.equal(x.porEmpresa[0].nombre, 'Cementos');
   const { code } = await llamar({ vista: 'impacto', anio: '2026' });
   assert.equal(code, 200);
+});
+
+test('caché: la 2ª consulta no va a Airtable; fresco=1 sí (si la caché tiene 5 s o más)', async () => {
+  const realNow = Date.now;
+  let ahora = realNow() + 10 * 60 * 1000; // caché vencida
+  Date.now = () => ahora;
+  try {
+    await llamar({ vista: 'calendario', mes: '2026-12' });
+    const antes = consultasAirtable;
+    await llamar({ vista: 'calendario', mes: '2026-12' });
+    assert.equal(consultasAirtable, antes, 'usa la caché');
+    await llamar({ vista: 'calendario', mes: '2026-12', fresco: '1' });
+    assert.equal(consultasAirtable, antes, 'menos de 5 s: no vuelve a pedir');
+    ahora += 6000;
+    await llamar({ vista: 'calendario', mes: '2026-12', fresco: '1' });
+    assert.equal(consultasAirtable, antes + 1, 'fresco: vuelve a pedir');
+  } finally {
+    Date.now = realNow;
+  }
 });

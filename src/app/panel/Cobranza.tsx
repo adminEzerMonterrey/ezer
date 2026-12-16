@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ExternalLink, FileText } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
-import { COLORES, fechaCorta, pedirPanel, SinSesion, type Color } from './api';
+import { COLORES, fechaCorta, pedirPanel, SinSesion, type Color, useAutoActualizar } from './api';
 import { Encabezado } from './Encabezado';
 import { BarraFiltros, Buscador, Interruptor, Selector } from './Filtros';
 
@@ -53,11 +53,11 @@ export function Cobranza() {
     setParams(p, { replace: true });
   };
 
-  const cargar = async () => {
+  const cargar = async (fresco = false) => {
     setCargando(true);
     setError('');
     try {
-      setDatos(await pedirPanel<Respuesta>({ vista: 'cobranza', anio,
+      setDatos(await pedirPanel<Respuesta>({ vista: 'cobranza', ...(fresco ? { fresco: '1' } : {}), anio,
         ...(pruebas ? { pruebas: '1' } : {}), ...(cancelados ? { cancelados: '1' } : {}) }));
     } catch (e) {
       if (e instanceof SinSesion) await supabase.auth.signOut();
@@ -67,6 +67,7 @@ export function Cobranza() {
     }
   };
   useEffect(() => { cargar(); }, [anio, pruebas, cancelados]); // eslint-disable-line react-hooks/exhaustive-deps
+  useAutoActualizar(() => cargar());
 
   const visibles = useMemo(() => {
     const q = buscar.trim().toLowerCase();
@@ -77,7 +78,7 @@ export function Cobranza() {
 
   return (
     <main className="min-h-screen bg-[#F6F7FB] text-[#16244F] text-[18px] leading-relaxed">
-      <Encabezado titulo="Cobranza" cargando={cargando} onActualizar={cargar} />
+      <Encabezado titulo="Cobranza" cargando={cargando} onActualizar={() => cargar(true)} />
 
       <div className="max-w-[1500px] mx-auto px-4 py-5 flex flex-col gap-4">
         <BarraFiltros
@@ -153,7 +154,7 @@ export function Cobranza() {
             </div>
 
             <p className="text-sm text-[#5B6584]">
-              Datos de Airtable, actualizados {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })} ·
+              Datos de Airtable; se actualizan solos cada minuto. Última vez: {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })} ·
               El monto es el total de la cotización (incluye el curso si lo lleva). No se muestran datos fiscales.
             </p>
           </>

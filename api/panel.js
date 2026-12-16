@@ -8,6 +8,7 @@
 //   GET /api/panel?vista=cobranza&anio=2026   → eventos cotizados por estado de cobro, con totales
 //   GET /api/panel?vista=impacto&anio=2026    → voluntarios, horas, calificación por mes, empresa y asociación
 //   GET /api/panel?vista=permisos             → { cobranza: true|false } para mostrar u ocultar la pestaña
+//   Cualquiera + &fresco=1 → ignora la caché de 30 s (botón Actualizar)
 //   Opcional: &pruebas=1 incluye registros ZZ / DEMO; &cancelados=1 incluye cancelados e inactivos.
 //
 // Requiere sesión de Supabase (mismo login que /admin). Nunca lee datos fiscales.
@@ -19,7 +20,9 @@ import { PASOS_ASOC, ETAPAS_ASOC, estadoDeAsociacion } from './_pasos_asoc.js';
 const BASE = 'appZA6fc9TRQz2upb';
 const T_EVENTOS = 'tblpxjGTQuC3zS4U6';
 const T_ORGS = 'tblTGoIoCoRRr6dPf';
-const CACHE_MS = 2 * 60 * 1000;
+const CACHE_MS = 30 * 1000;
+// Con ?fresco=1 (botón Actualizar) se ignora la caché, salvo que tenga menos de 5 s: así varios clics seguidos no saturan Airtable.
+const FRESCO_MIN_MS = 5 * 1000;
 
 // Semáforo (provisional, en días hábiles): pendiente de confirmar con el equipo.
 const AMARILLO = 5;
@@ -575,6 +578,13 @@ async function vistaImpacto(q) {
   return { actualizado: new Date(cacheImpacto.t).toISOString(), ...resumenImpacto(regs, anio) };
 }
 
+const q0 = (req) => req.query || {};
+function olvidarCaches() {
+  for (const c of [cache, cacheAsoc, cacheCal, cacheCobro, cacheImpacto]) {
+    if (Date.now() - c.t >= FRESCO_MIN_MS) c.t = 0;
+  }
+}
+
 export default async function handler(req, res) {
   if (applyCors(req, res, 'GET,OPTIONS')) return;
   if (req.method !== 'GET') return res.status(405).json({ message: 'Method Not Allowed' });
@@ -584,6 +594,7 @@ export default async function handler(req, res) {
     if (s.error) return res.status(s.error).json({ message: s.message });
 
     res.setHeader('Cache-Control', 'private, no-store');
+    if (q0(req).fresco === '1') olvidarCaches();
     const q = req.query || {};
     if (q.vista === 'ficha') {
       if (!/^rec[A-Za-z0-9]{14}$/.test(q.id || '')) return res.status(400).json({ message: 'Falta el evento.' });

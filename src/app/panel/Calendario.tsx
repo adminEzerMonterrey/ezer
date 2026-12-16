@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
-import { pedirPanel, SinSesion } from './api';
+import { pedirPanel, SinSesion, useAutoActualizar } from './api';
 import { Encabezado } from './Encabezado';
 import { BarraFiltros, Interruptor, Opciones } from './Filtros';
 
@@ -74,11 +74,11 @@ export function Calendario() {
     setParams(p, { replace: true });
   };
 
-  const cargar = async () => {
+  const cargar = async (fresco = false) => {
     setCargando(true);
     setError('');
     try {
-      setDatos(await pedirPanel<Respuesta>({ vista: 'calendario', mes,
+      setDatos(await pedirPanel<Respuesta>({ vista: 'calendario', ...(fresco ? { fresco: '1' } : {}), mes,
         ...(pruebas ? { pruebas: '1' } : {}), ...(cancelados ? { cancelados: '1' } : {}) }));
     } catch (e) {
       if (e instanceof SinSesion) await supabase.auth.signOut();
@@ -88,6 +88,7 @@ export function Calendario() {
     }
   };
   useEffect(() => { cargar(); }, [mes, pruebas, cancelados]); // eslint-disable-line react-hooks/exhaustive-deps
+  useAutoActualizar(() => cargar());
 
   const porDia = useMemo(() => {
     const m = new Map<string, Item[]>();
@@ -100,7 +101,7 @@ export function Calendario() {
 
   return (
     <main className="min-h-screen bg-[#F6F7FB] text-[#16244F] text-[18px] leading-relaxed">
-      <Encabezado titulo="Calendario" cargando={cargando} onActualizar={cargar} />
+      <Encabezado titulo="Calendario" cargando={cargando} onActualizar={() => cargar(true)} />
 
       <div className="max-w-[1500px] mx-auto px-4 py-5 flex flex-col gap-4">
         {/* Mes */}
@@ -173,7 +174,7 @@ export function Calendario() {
             </div>
 
             <p className="text-sm text-[#5B6584]">
-              Datos de Airtable, actualizados {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })} ·
+              Datos de Airtable; se actualizan solos cada minuto. Última vez: {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })} ·
               Los eventos “por confirmar” usan la fecha estimada.
             </p>
           </>
