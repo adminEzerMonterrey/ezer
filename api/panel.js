@@ -4,6 +4,7 @@
 //   GET /api/panel?vista=ficha&id=recXXXX   → un evento con su línea de tiempo y documentos
 //   GET /api/panel?vista=asociaciones       → una tarjeta por asociación (pasos 1–8)
 //   GET /api/panel?vista=fichaAsociacion&id=recXXXX → una asociación con su camino, convenio, perfil y eventos
+//   GET /api/panel?vista=calendario&mes=2026-12 → eventos, cursos y reuniones del mes
 //   Opcional: &pruebas=1 incluye registros ZZ / DEMO; &cancelados=1 incluye cancelados e inactivos.
 //
 // Requiere sesión de Supabase (mismo login que /admin). Nunca lee datos fiscales.
@@ -361,6 +362,72 @@ async function vistaFicha(id) {
 
 // ---------- Handler ----------
 
+// ---------- Calendario ----------
+
+const CAMPOS_CAL = [
+  '🟦 Evento', '🟦 Empresa', '🟩 Fase', '🟩 Responsable', '🟩 Fecha confirmada', '🟦 Fecha',
+  '🟦 Horario del evento', '🟩 Lugar del evento', '🟩 Acompanante EZER', '🟦 Asociación',
+  '🟦 Fecha del curso', '🟩 Lugar del curso', '🟦 Fecha de reunión', '🟦 Fecha segunda reunion',
+  '🟦 Fecha tercera reunion', '🟦 Fecha reunion asociacion', '🟩 Cancelar evento', '🟩 Cancela EZER',
+];
+const ZONA = 'America/Monterrey';
+// dateTime de Airtable (UTC) → { dia: 'YYYY-MM-DD', hora: '9:30' } en hora de Monterrey.
+function enMonterrey(iso) {
+  if (!iso) return null;
+  if (iso.length === 10) return { dia: iso, hora: null };
+  const d = new Date(iso);
+  const dia = d.toLocaleDateString('en-CA', { timeZone: ZONA });
+  const hora = d.toLocaleTimeString('es-MX', { timeZone: ZONA, hour: 'numeric', minute: '2-digit', hour12: false });
+  return { dia, hora };
+}
+
+let cacheCal = { t: 0, eventos: null };
+async function datosCalendario() {
+  if (cacheCal.eventos && Date.now() - cacheCal.t < CACHE_MS) return cacheCal;
+  const eventos = await airtable(T_EVENTOS, conCampos(CAMPOS_CAL, { filterByFormula: "NOT({🟩 Fase}='Inactivo')" }));
+  cacheCal = { t: Date.now(), eventos };
+  return cacheCal;
+}
+
+export function itemsDeEvento(r) {
+  const c = r.fields;
+  const cancelado = c['🟩 Fase'] === 'Cancelado' || Boolean(c['🟩 Cancelar evento']) || Boolean(c['🟩 Cancela EZER']);
+  const base = {
+    eventoId: r.id, empresa: c['🟦 Empresa'] || 'Sin empresa', evento: c['🟦 Evento'] || '',
+    responsable: c['🟩 Responsable'] || null, cancelado,
+  };
+  const items = [];
+  const fecha = c['🟦 Fecha'];
+  if (fecha) {
+    items.push({ ...base, tipo: 'evento', dia: String(fecha).slice(0, 10), hora: c['🟦 Horario del evento'] || null,
+      confirmado: Boolean(c['🟩 Fecha confirmada']), lugar: c['🟩 Lugar del evento'] || null,
+      asociacion: primero(c['🟦 Asociación']) || null, acompanante: c['🟩 Acompanante EZER'] || null });
+  }
+  const curso = enMonterrey(c['🟦 Fecha del curso']);
+  if (curso) items.push({ ...base, tipo: 'curso', ...curso, lugar: c['🟩 Lugar del curso'] || null });
+  for (const [campo, nombre] of [
+    ['🟦 Fecha de reunión', '1ª reunión con la empresa'],
+    ['🟦 Fecha segunda reunion', '2ª reunión con la empresa'],
+    ['🟦 Fecha tercera reunion', '3ª reunión con la empresa'],
+    ['🟦 Fecha reunion asociacion', 'Reunión con la asociación'],
+  ]) {
+    const f = enMonterrey(c[campo]);
+    if (f) items.push({ ...base, tipo: 'reunion', nombre, ...f });
+  }
+  return items;
+}
+
+async function vistaCalendario(q) {
+  const mes = /^\d{4}-\d{2}$/.test(q.mes || '') ? q.mes : new Date().toLocaleDateString('en-CA', { timeZone: ZONA }).slice(0, 7);
+  const { eventos, t } = await datosCalendario();
+  let items = eventos.flatMap(itemsDeEvento).filter((i) => i.dia.startsWith(mes));
+  if (q.pruebas !== '1') items = items.filter((i) => !esPrueba(i.empresa) && !esPrueba(i.evento));
+  if (q.cancelados !== '1') items = items.filter((i) => !i.cancelado);
+  const minutos = (h) => { const m = String(h || '').match(/(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : 24 * 60; };
+  items.sort((a, b) => a.dia.localeCompare(b.dia) || minutos(a.hora) - minutos(b.hora));
+  return { actualizado: new Date(t).toISOString(), mes, items };
+}
+
 export default async function handler(req, res) {
   if (applyCors(req, res, 'GET,OPTIONS')) return;
   if (req.method !== 'GET') return res.status(405).json({ message: 'Method Not Allowed' });
@@ -381,6 +448,7 @@ export default async function handler(req, res) {
       const ficha = await vistaFichaAsociacion(q.id);
       return ficha ? res.status(200).json(ficha) : res.status(404).json({ message: 'No encontramos esa asociación.' });
     }
+    if (q.vista === 'calendario') return res.status(200).json(await vistaCalendario(q));
     if (q.vista === 'asociaciones') return res.status(200).json(await vistaAsociaciones(q));
     return res.status(200).json(await vistaTablero(q));
   } catch (e) {

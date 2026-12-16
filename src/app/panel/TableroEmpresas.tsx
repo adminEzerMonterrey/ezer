@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, NavLink, useSearchParams } from 'react-router-dom';
-import { LogOut, RefreshCw, ExternalLink } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ExternalLink } from 'lucide-react';
+import { Encabezado } from './Encabezado';
 import { supabase } from '../../supabaseClient';
 import { COLORES, fechaCorta, pedirPanel, SinSesion, type Tablero, type Tarjeta } from './api';
 
@@ -79,30 +80,7 @@ function TableroPanel({ tipo }: { tipo: Tipo }) {
 
   return (
     <main className="min-h-screen bg-[#F6F7FB] text-[#16244F] text-[18px] leading-relaxed">
-      <header className="bg-white border-b border-[#DCE1EE]">
-        <div className="max-w-[1500px] mx-auto px-4 py-4 flex flex-wrap items-center gap-3 justify-between">
-          <div>
-            <p className="text-sm font-bold tracking-widest uppercase text-[#E8401C]">EZER · Voluntariado</p>
-            <h1 className="text-3xl font-extrabold text-[#1A2E6C]">Panel de {tipo === 'empresas' ? 'Empresas' : 'Asociaciones'}</h1>
-          </div>
-          <nav className="flex gap-2" aria-label="Flujo">
-            {(['empresas', 'asociaciones'] as const).map((x) => (
-              <NavLink key={x} to={`/panel/${x}`}
-                className={({ isActive }) => `rounded-full px-5 py-2 font-bold border-2 border-[#1A2E6C] ${isActive ? 'bg-[#1A2E6C] text-white' : 'bg-white text-[#1A2E6C]'}`}>
-                {x === 'empresas' ? 'Empresas' : 'Asociaciones'}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="flex gap-2">
-            <button onClick={cargar} className="flex items-center gap-2 border border-[#BFC6D9] rounded-lg px-4 py-2 bg-white">
-              <RefreshCw size={20} className={cargando ? 'animate-spin' : ''} /> Actualizar
-            </button>
-            <button onClick={() => supabase.auth.signOut()} className="flex items-center gap-2 border border-[#BFC6D9] rounded-lg px-4 py-2 bg-white">
-              <LogOut size={20} /> Salir
-            </button>
-          </div>
-        </div>
-      </header>
+      <Encabezado titulo={`Panel de ${tipo === 'empresas' ? 'Empresas' : 'Asociaciones'}`} cargando={cargando} onActualizar={cargar} />
 
       <div className="max-w-[1500px] mx-auto px-4 py-5 flex flex-col gap-4">
         {/* Filtros */}

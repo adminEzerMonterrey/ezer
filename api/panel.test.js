@@ -13,9 +13,11 @@ const EVENTOS = [
     '🟦 Evento': 'Día del Niño', '🟦 Empresa': 'Cementos', '🟩 Organización': ['recORG0000000001'],
     '🟩 Fase': '05 Cotización enviada', '🟦 Fecha de cotizacion enviada': '2026-12-01', '🟦 Fecha segunda reunion': '2026-12-03',
     '🟦 Órdenes': ['recX'], '🟦 Datos fiscales recibidos en': '2026-12-04', '🟩 Recibo enviado a la empresa': true,
-    '🟩 Comprobante de pago': [{ url: 'secreto' }] } },
+    '🟩 Comprobante de pago': [{ url: 'secreto' }],
+    '🟦 Fecha': '2026-12-20', '🟦 Horario del evento': '9:00 a 13:00', '🟩 Lugar del evento': 'Casa Hogar',
+    '🟦 Fecha segunda reunion': '2026-12-03T16:30:00.000Z', '🟦 Fecha del curso': '2027-01-05T15:00:00.000Z' } },
   { id: 'recAAAAAAAAAAAAA2', createdTime: '2026-12-01T00:00:00Z', fields: {
-    '🟦 Evento': 'Posada', '🟦 Empresa': 'Cementos', '🟩 Organización': ['recORG0000000001'], '🟩 Fase': 'Cancelado' } },
+    '🟦 Evento': 'Posada', '🟦 Empresa': 'Cementos', '🟩 Organización': ['recORG0000000001'], '🟩 Fase': 'Cancelado', '🟦 Fecha': '2026-12-10' } },
   { id: 'recAAAAAAAAAAAAA3', createdTime: '2026-12-01T00:00:00Z', fields: {
     '🟦 Evento': 'Prueba · ZZ D15', '🟦 Empresa': 'ZZ D15 Empresa Prueba', '🟩 Fase': '02 Reunión' } },
 ];
@@ -106,4 +108,17 @@ test('ficha de asociación: camino, convenio, perfil y eventos', async () => {
   assert.deepEqual(body.eventos.map((e) => `${e.evento}:${e.estado}`).sort(), ['Día del Niño:activo', 'Posada:se bajó']);
   assert.ok(body.documentos.some((d) => d.url.endsWith('/abc')));
   assert.equal((await llamar({ vista: 'fichaAsociacion', id: 'recZZZZZZZZZZZZZ9' })).code, 404);
+});
+
+test('calendario: eventos y reuniones del mes, hora de Monterrey, sin cancelados', async () => {
+  const { code, body } = await llamar({ vista: 'calendario', mes: '2026-12' });
+  assert.equal(code, 200);
+  assert.equal(body.mes, '2026-12');
+  assert.deepEqual(body.items.map((i) => [i.tipo, i.dia]), [['reunion', '2026-12-03'], ['evento', '2026-12-20']]);
+  assert.equal(body.items[0].hora, '10:30');
+  assert.equal(body.items[1].confirmado, false);
+  const conCancelados = await llamar({ vista: 'calendario', mes: '2026-12', cancelados: '1' });
+  assert.ok(conCancelados.body.items.some((i) => i.cancelado && i.dia === '2026-12-10'));
+  const enero = await llamar({ vista: 'calendario', mes: '2027-01' });
+  assert.deepEqual(enero.body.items.map((i) => i.tipo), ['curso']);
 });
