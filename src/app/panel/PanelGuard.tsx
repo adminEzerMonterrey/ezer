@@ -28,7 +28,7 @@ export function PanelGuard({ children }: { children: ReactNode }) {
     if (error) setError('El correo o la contraseña no son correctos.');
   };
 
-  // Manda la recuperación al correo escrito; el enlace abre /admin › Configuración para poner la nueva.
+  // Manda la recuperación al correo escrito; el enlace abre /admin, que lleva a /panel/configuracion para poner la nueva.
   const recuperar = async () => {
     setError('');
     setAviso('');

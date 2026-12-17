@@ -10,8 +10,19 @@ import { Link } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '../components/ui/dialog';
 import { supabase } from '../../supabaseClient';
 import { formatSpotsRange } from '../eventSpots';
+import { Encabezado } from '../panel/Encabezado';
 
-export function Admin() {
+export type SeccionAdmin = 'eventos' | 'aliados' | 'estadisticas' | 'configuracion';
+const TITULOS: Record<SeccionAdmin, string> = {
+  eventos: 'Eventos del catálogo',
+  aliados: 'Empresas aliadas',
+  estadisticas: 'Estadísticas del sitio',
+  configuracion: 'Configuración',
+};
+
+// Con `seccion` se muestra dentro del panel (/panel/eventos, etc.): sin login propio, sin pestañas ni Navbar.
+export function Admin({ seccion }: { seccion?: SeccionAdmin } = {}) {
+  const embebido = Boolean(seccion);
   const [isAuthenticated, setIsAuth] = useState(false);
   const [tokenLoading, setTokenLoading] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
@@ -37,7 +48,8 @@ export function Admin() {
   const [exportError, setExportError] = useState('');
 
   // Tabs state
-  const [activeTab, setActiveTab] = useState<'eventos' | 'aliados' | 'estadisticas' | 'configuracion'>('eventos');
+  const [pestana, setActiveTab] = useState<SeccionAdmin>('eventos');
+  const activeTab = seccion ?? pestana;
   const [showManualForm, setShowManualForm] = useState(false);
 
   // Hero stats state (claves alineadas con la sección "Nuestro Impacto")
@@ -360,7 +372,7 @@ export function Admin() {
 
   if (tokenLoading) return <div style={{ minHeight: '100vh', backgroundColor: '#FAFAFA' }}></div>;
 
-  if (isMobile) {
+  if (isMobile && !embebido) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
         <Navbar />
@@ -468,13 +480,28 @@ export function Admin() {
     );
   }
 
+  const recargar = () => { loadEvents(); loadPartners(); loadHeroStats(); loadConfig(); };
+
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-      <Navbar />
+      {embebido ? (
+        <Encabezado titulo={TITULOS[activeTab]} cargando={eventsLoading || partnersLoading || statsLoading} onActualizar={recargar} />
+      ) : <Navbar />}
 
-      <div style={{ flex: 1, backgroundColor: '#FFFFFF' }} className="py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
+      <div style={{ flex: 1, backgroundColor: embebido ? '#F6F7FB' : '#FFFFFF' }} className={embebido ? 'py-6' : 'py-12'}>
+        <div className={embebido ? 'max-w-[1500px] mx-auto px-4' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'}>
+          {embebido && activeTab === 'eventos' && (
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 20 }}>
+              <button
+                onClick={handleExportInterestLeads}
+                disabled={exportLoading}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 18px', backgroundColor: exportLoading ? '#CBD5E1' : '#1A2E6C', color: '#FFFFFF', borderRadius: 8, fontWeight: 700, border: 'none', cursor: exportLoading ? 'not-allowed' : 'pointer' }}
+              >
+                <Download size={18} /> {exportLoading ? 'Exportando...' : 'Exportar interesados (Excel)'}
+              </button>
+            </div>
+          )}
+          {!embebido && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
             <h1 style={{ color: '#1A2E6C', fontWeight: 800, fontSize: '32px' }}>Panel de Control (Eventos)</h1>
             <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
               <Link
@@ -508,7 +535,7 @@ export function Admin() {
                 <LogOut size={16} /> Cerrar Sesión
               </button>
             </div>
-          </div>
+          </div>}
 
           {exportError && (
             <div style={{ backgroundColor: '#FEF2F2', color: '#991B1B', padding: '12px 16px', borderRadius: '8px', fontSize: '14px', marginBottom: '20px' }}>
@@ -516,7 +543,7 @@ export function Admin() {
             </div>
           )}
 
-          <div style={{ display: 'flex', gap: '10px', marginBottom: '30px' }}>
+          {!embebido && <div style={{ display: 'flex', gap: '10px', marginBottom: '30px' }}>
             <button
               onClick={() => setActiveTab('eventos')}
               style={{ padding: '10px 20px', borderRadius: '8px', border: 'none', fontWeight: 600, cursor: 'pointer', backgroundColor: activeTab === 'eventos' ? '#1A2E6C' : '#E5E7EB', color: activeTab === 'eventos' ? 'white' : '#4B5563', transition: 'all 0.2s' }}
@@ -541,7 +568,7 @@ export function Admin() {
             >
               Configuración
             </button>
-          </div>
+          </div>}
 
           {activeTab === 'configuracion' ? (
             <div style={{ maxWidth: 560 }}>
@@ -1054,7 +1081,7 @@ export function Admin() {
         </DialogContent>
       </Dialog>
 
-      <Footer />
+      {!embebido && <Footer />}
     </div>
   );
 }

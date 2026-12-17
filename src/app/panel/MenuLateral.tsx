@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { BarChart3, Building2, CalendarDays, Globe, HandCoins, HeartHandshake, Home, LogOut, Menu, X } from 'lucide-react';
+import { BarChart3, Building2, CalendarDays, Globe, HandCoins, HeartHandshake, Home, LineChart, LogOut, Menu, Settings, Users, X } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
 import { pedirPanel } from './api';
 
@@ -34,7 +34,14 @@ const GRUPOS: { titulo: string | null; opciones: Opcion[] }[] = [
       { to: '/panel/cobranza', texto: 'Cobranza', icono: HandCoins, soloAdmin: true },
     ],
   },
-  { titulo: 'Sitio web', opciones: [{ to: '/admin', texto: 'Eventos y aliados', icono: Globe, externo: true }] },
+  {
+    titulo: 'Sitio web', opciones: [
+      { to: '/panel/eventos', texto: 'Eventos', icono: Globe },
+      { to: '/panel/aliados', texto: 'Empresas aliadas', icono: Users },
+      { to: '/panel/estadisticas', texto: 'Estadísticas', icono: LineChart },
+    ],
+  },
+  { titulo: 'Ajustes', opciones: [{ to: '/panel/configuracion', texto: 'Configuración', icono: Settings }] },
 ];
 
 export function MenuLateral() {

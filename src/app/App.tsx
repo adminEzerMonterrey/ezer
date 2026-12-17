@@ -41,6 +41,13 @@ function ScrollToTop() {
   return null;
 }
 
+// /admin ya vive dentro del panel; los enlaces de recuperación viejos (#...type=recovery) van a Configuración con su hash.
+function AdminAlPanel() {
+  const { hash } = useLocation();
+  const destino = hash.includes('type=recovery') ? '/panel/configuracion' : '/panel/eventos';
+  return <Navigate to={destino + hash} replace />;
+}
+
 function RouteFallback() {
   return (
     <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -170,9 +177,33 @@ export default function App() {
             <MontemorelosPage />
           </AppShell>
         } />
-        <Route path="/admin" element={
+        <Route path="/admin" element={<AdminAlPanel />} />
+        <Route path="/panel/eventos" element={
           <Suspense fallback={<RouteFallback />}>
-            <Admin />
+            <PanelGuard>
+              <Admin seccion="eventos" />
+            </PanelGuard>
+          </Suspense>
+        } />
+        <Route path="/panel/aliados" element={
+          <Suspense fallback={<RouteFallback />}>
+            <PanelGuard>
+              <Admin seccion="aliados" />
+            </PanelGuard>
+          </Suspense>
+        } />
+        <Route path="/panel/estadisticas" element={
+          <Suspense fallback={<RouteFallback />}>
+            <PanelGuard>
+              <Admin seccion="estadisticas" />
+            </PanelGuard>
+          </Suspense>
+        } />
+        <Route path="/panel/configuracion" element={
+          <Suspense fallback={<RouteFallback />}>
+            <PanelGuard>
+              <Admin seccion="configuracion" />
+            </PanelGuard>
           </Suspense>
         } />
         <Route path="/panel/empresas" element={

@@ -92,8 +92,8 @@ export function Inicio() {
             <TarjetaInicio to="/panel/cobranza" icono={HandCoins} titulo="Cobranza"
               descripcion="Cotizaciones, pagos pendientes y pagos por verificar." />
           )}
-          <TarjetaInicio to="/admin" externo icono={Globe} titulo="Eventos y aliados"
-            descripcion="Catálogo de eventos de la página web, aliados y estadísticas." />
+          <TarjetaInicio to="/panel/eventos" icono={Globe} titulo="Eventos del sitio"
+            descripcion="Catálogo de eventos de la página web: subir, editar y exportar interesados." />
         </div>
       </div>
     </main>
