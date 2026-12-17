@@ -92,7 +92,7 @@ function TableroPanel({ tipo }: { tipo: Tipo }) {
           <Buscador valor={buscar} onCambio={(v) => cambiar('q', v)} texto={tipo === 'empresas' ? 'Buscar empresa o evento' : 'Buscar asociación'} />
           <BotonFiltro activo={meToca} onCambio={(v) => cambiar('toca', v ? '1' : null)}>👆 Me toca</BotonFiltro>
           {filtroTexto && (
-            <span className="flex items-center gap-2 bg-[#1A2E6C] text-white rounded-lg pl-4 pr-1 py-1 font-semibold">
+            <span className="flex items-center gap-2 bg-[#1A2E6C] text-white rounded-full pl-4 pr-1 py-1 font-semibold">
               {filtroTexto}
               <button onClick={() => { const p = new URLSearchParams(params); p.delete('paso'); p.delete('etapa'); setParams(p, { replace: true }); }}
                 aria-label="Quitar filtro de paso" className="bg-white/20 hover:bg-white/30 rounded-md w-8 h-8">✕</button>
@@ -101,7 +101,7 @@ function TableroPanel({ tipo }: { tipo: Tipo }) {
         </BarraFiltros>
 
         {/* Leyenda */}
-        <div className="flex flex-wrap gap-4 text-base text-[#5B6584]">
+        <div className="flex flex-wrap gap-4 text-base text-[#6B7280]">
           {(['verde', 'amarillo', 'rojo'] as const).map((c) => (
             <span key={c} className="flex items-center gap-2">
               <span className="w-3 h-3 rounded-full" style={{ background: COLORES[c].punto }} />
@@ -110,8 +110,8 @@ function TableroPanel({ tipo }: { tipo: Tipo }) {
           ))}
         </div>
 
-        {error && <p role="alert" className="bg-[#FDE3DD] text-[#9E2A10] rounded-lg px-4 py-3">{error}</p>}
-        {!datos && cargando && <p className="text-[#5B6584]">Cargando…</p>}
+        {error && <p role="alert" className="bg-[#FDE3DD] text-[#9E2A10] rounded-2xl px-4 py-3">{error}</p>}
+        {!datos && cargando && <p className="text-[#6B7280]">Cargando…</p>}
 
         {datos && (
           <>
@@ -119,7 +119,7 @@ function TableroPanel({ tipo }: { tipo: Tipo }) {
             <div className="flex gap-2 overflow-x-auto lg:hidden">
               {datos.etapas.map((e, i) => (
                 <button key={e.n} onClick={() => setEtapaMovil(i)} aria-pressed={etapaMovil === i}
-                  className={`whitespace-nowrap rounded-full px-4 py-2 border ${etapaMovil === i ? 'bg-[#1A2E6C] text-white border-[#1A2E6C]' : 'bg-white border-[#BFC6D9]'}`}>
+                  className={`whitespace-nowrap rounded-full px-4 py-2 border ${etapaMovil === i ? 'bg-[#1A2E6C] text-white border-[#1A2E6C]' : 'bg-white border-[#D1D5DB]'}`}>
                   {e.n} ({visibles.filter((t) => t.etapa === i).length})
                 </button>
               ))}
@@ -130,13 +130,13 @@ function TableroPanel({ tipo }: { tipo: Tipo }) {
                 const lista = visibles.filter((t) => t.etapa === i)
                   .sort((a, b) => (a.paso ?? 0) - (b.paso ?? 0) || (b.dias ?? 0) - (a.dias ?? 0));
                 return (
-                  <section key={e.n} className={`${etapaMovil === i ? '' : 'hidden'} lg:block`}>
-                    <h2 className="flex items-baseline justify-between border-t-4 border-[#1A2E6C] pt-2 mb-3">
+                  <section key={e.n} className={`${etapaMovil === i ? '' : 'hidden'} lg:block bg-white/60 rounded-3xl border border-white p-3`}>
+                    <h2 className="flex items-baseline justify-between border-t-4 pt-2 mb-3 px-1" style={{ borderColor: ['#1A2E6C', '#E8401C', '#F5C200', '#1A2E6C', '#2E9B5F'][i % 5] }}>
                       <span className="text-xl font-extrabold">{e.n}</span>
-                      <span className="text-base text-[#5B6584]">pasos {e.pasos} · {lista.length}</span>
+                      <span className="text-base text-[#6B7280]">pasos {e.pasos} · {lista.length}</span>
                     </h2>
                     <div className="flex flex-col gap-3">
-                      {lista.length === 0 && <p className="text-base text-[#5B6584]">Nada aquí.</p>}
+                      {lista.length === 0 && <p className="text-base text-[#6B7280]">Nada aquí.</p>}
                       {lista.map((t) => <TarjetaEvento key={t.id} t={t} total={TOTAL[tipo]} />)}
                     </div>
                   </section>
@@ -144,12 +144,12 @@ function TableroPanel({ tipo }: { tipo: Tipo }) {
               })}
             </div>
             {datos.resumen && (
-              <p className="text-base text-[#5B6584]">
+              <p className="text-base text-[#6B7280]">
                 Además: <b>{datos.resumen.directorio}</b> del directorio por invitar y <b>{datos.resumen.sinRespuesta}</b> sin respuesta (no aparecen en el tablero).{' '}
                 <a href="https://airtable.com/appZA6fc9TRQz2upb/pag06YrND3XbeUgTZ" target="_blank" rel="noreferrer" className="underline text-[#1A2E6C]">Verlas en Airtable</a>
               </p>
             )}
-            <p className="text-sm text-[#5B6584]">Datos de Airtable; se actualizan solos cada minuto. Última vez: {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}.</p>
+            <p className="text-sm text-[#6B7280]">Datos de Airtable; se actualizan solos cada minuto. Última vez: {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}.</p>
           </>
         )}
       </div>
@@ -167,13 +167,13 @@ function TarjetaEvento({ t, total }: { t: Tarjeta; total: number }) {
           {t.texto}
         </span>
       </div>
-      {t.evento && <p className="text-base text-[#5B6584] leading-snug">{t.evento}</p>}
+      {t.evento && <p className="text-base text-[#6B7280] leading-snug">{t.evento}</p>}
       <p className="font-semibold">Paso {t.paso}/{total} · {t.nombrePaso}</p>
       {t.empresaVinculada && <p className="text-base">Con: <b>{t.empresaVinculada}</b></p>}
       <p className="text-base">
         <span className="font-semibold">{ESPERA[t.espera ?? ''] ?? ''}:</span> {t.siguiente}
       </p>
-      <p className="text-sm text-[#5B6584]">
+      <p className="text-sm text-[#6B7280]">
         {t.dias ?? 0} {t.dias === 1 ? 'día hábil' : 'días hábiles'} en este paso
         {t.fechaEvento ? ` · Evento: ${fechaCorta(t.fechaEvento)}` : ''}
         {t.responsable ? ` · ${t.responsable}` : ''}
@@ -181,13 +181,13 @@ function TarjetaEvento({ t, total }: { t: Tarjeta; total: number }) {
     </>
   );
   return (
-    <article className="bg-white rounded-xl border border-[#DCE1EE] border-l-[6px] p-4 flex flex-col gap-2" style={{ borderLeftColor: c.punto }}>
+    <article className="bg-white rounded-2xl border border-[#E5E7EB] shadow-[0_2px_12px_rgba(0,0,0,0.05)] border-l-[6px] p-4 flex flex-col gap-2" style={{ borderLeftColor: c.punto }}>
       {t.tipo !== 'empresa'
-        ? <Link to={t.tipo === 'evento' ? `/panel/empresas/${t.id}` : `/panel/asociaciones/${t.id}`} className="flex flex-col gap-2 no-underline text-inherit hover:opacity-80">{contenido}</Link>
+        ? <Link to={t.tipo === 'evento' ? `/panel/empresas/${t.id}` : `/panel/asociaciones/${t.id}`} className="flex flex-col gap-2 no-underline text-inherit hover:-translate-y-0.5 hover:shadow-lg transition">{contenido}</Link>
         : contenido}
       {t.liga && (nosToca(t) || t.tipo === 'asociacion') && (
         <a href={t.liga} target="_blank" rel="noreferrer"
-          className="mt-1 flex items-center justify-center gap-2 bg-[#E8401C] text-white rounded-lg py-2 font-bold">
+          className="mt-1 flex items-center justify-center gap-2 bg-[#E8401C] hover:bg-[#1A2E6C] transition-colors text-white rounded-full py-2 font-bold">
           Hacerlo en Airtable <ExternalLink size={18} />
         </a>
       )}

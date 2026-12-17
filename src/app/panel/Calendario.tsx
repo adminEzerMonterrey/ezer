@@ -107,12 +107,12 @@ export function Calendario() {
         {/* Mes */}
         <div className="flex flex-wrap items-center gap-3">
           <button onClick={() => cambiar('mes', moverMes(mes, -1))} aria-label="Mes anterior"
-            className="flex items-center border border-[#BFC6D9] rounded-lg px-3 py-2 bg-white"><ChevronLeft size={22} /></button>
+            className="flex items-center border border-[#D1D5DB] rounded-full px-3 py-2 bg-white hover:border-[#1A2E6C] transition"><ChevronLeft size={22} /></button>
           <h2 className="text-2xl font-extrabold min-w-[230px] text-center">{nombreMes(mes)}</h2>
           <button onClick={() => cambiar('mes', moverMes(mes, 1))} aria-label="Mes siguiente"
-            className="flex items-center border border-[#BFC6D9] rounded-lg px-3 py-2 bg-white"><ChevronRight size={22} /></button>
+            className="flex items-center border border-[#D1D5DB] rounded-full px-3 py-2 bg-white hover:border-[#1A2E6C] transition"><ChevronRight size={22} /></button>
           {mes !== hoy.slice(0, 7) && (
-            <button onClick={() => cambiar('mes', null)} className="border-2 border-[#1A2E6C] text-[#1A2E6C] font-bold rounded-lg px-4 py-2 bg-white">
+            <button onClick={() => cambiar('mes', null)} className="border-2 border-[#1A2E6C] text-[#1A2E6C] font-bold rounded-full px-4 py-2 bg-white">
               Ir a este mes
             </button>
           )}
@@ -130,23 +130,23 @@ export function Calendario() {
             opciones={[{ valor: null, texto: 'Todo' }, ...(Object.keys(TIPOS) as Item['tipo'][]).map((k) => ({ valor: k, texto: TIPOS[k].plural, color: TIPOS[k].borde }))]} />
         </BarraFiltros>
 
-        {error && <p role="alert" className="bg-[#FDE3DD] text-[#9E2A10] rounded-lg px-4 py-3">{error}</p>}
-        {cargando && !datos && <p className="text-[#5B6584]">Cargando…</p>}
+        {error && <p role="alert" className="bg-[#FDE3DD] text-[#9E2A10] rounded-2xl px-4 py-3">{error}</p>}
+        {cargando && !datos && <p className="text-[#6B7280]">Cargando…</p>}
 
         {datos && (
           <>
             {/* Computadora: cuadrícula del mes */}
-            <div className="hidden lg:block bg-white rounded-xl border border-[#DCE1EE] overflow-hidden">
+            <div className="hidden lg:block bg-white rounded-2xl border border-[#E5E7EB] shadow-[0_2px_12px_rgba(0,0,0,0.05)] overflow-hidden">
               <div className="grid grid-cols-7 bg-[#1A2E6C] text-white font-bold text-base">
                 {DIAS.map((d) => <div key={d} className="px-3 py-2">{d}</div>)}
               </div>
               {semanasDe(mes).map((sem, i) => (
-                <div key={i} className="grid grid-cols-7 border-t border-[#DCE1EE]">
+                <div key={i} className="grid grid-cols-7 border-t border-[#E5E7EB]">
                   {sem.map((dia, j) => (
-                    <div key={j} className={`min-h-[130px] p-2 flex flex-col gap-1.5 ${j ? 'border-l border-[#DCE1EE]' : ''} ${dia ? '' : 'bg-[#F6F7FB]'}`}>
+                    <div key={j} className={`min-h-[130px] p-2 flex flex-col gap-1.5 ${j ? 'border-l border-[#E5E7EB]' : ''} ${dia ? '' : 'bg-[#F6F7FB]'}`}>
                       {dia && (
                         <>
-                          <span className={`text-base font-bold w-8 h-8 flex items-center justify-center rounded-full ${dia === hoy ? 'bg-[#E8401C] text-white' : 'text-[#5B6584]'}`}>
+                          <span className={`text-base font-bold w-8 h-8 flex items-center justify-center rounded-full ${dia === hoy ? 'bg-[#E8401C] text-white' : 'text-[#6B7280]'}`}>
                             {Number(dia.slice(8))}
                           </span>
                           {(porDia.get(dia) || []).map((it, k) => <Chip key={k} it={it} />)}
@@ -160,7 +160,7 @@ export function Calendario() {
 
             {/* Celular (y lista de detalle): día por día */}
             <div className="flex flex-col gap-5 lg:hidden">
-              {diasConAlgo.length === 0 && <p className="text-[#5B6584]">No hay nada agendado este mes.</p>}
+              {diasConAlgo.length === 0 && <p className="text-[#6B7280]">No hay nada agendado este mes.</p>}
               {diasConAlgo.map((dia) => (
                 <section key={dia}>
                   <h3 className={`text-xl font-extrabold mb-2 first-letter:uppercase ${dia === hoy ? 'text-[#E8401C]' : ''}`}>
@@ -173,7 +173,7 @@ export function Calendario() {
               ))}
             </div>
 
-            <p className="text-sm text-[#5B6584]">
+            <p className="text-sm text-[#6B7280]">
               Datos de Airtable; se actualizan solos cada minuto. Última vez: {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })} ·
               Los eventos “por confirmar” usan la fecha estimada.
             </p>
@@ -194,7 +194,7 @@ function Chip({ it }: { it: Item }) {
   const porConfirmar = it.tipo === 'evento' && !it.confirmado;
   return (
     <Link to={`/panel/empresas/${it.eventoId}`} title={`${titulo(it)} · ${it.empresa}`}
-      className={`block rounded-md px-2 py-1 text-sm leading-snug no-underline border-l-4 hover:opacity-80 ${it.cancelado ? 'line-through opacity-60' : ''}`}
+      className={`block rounded-md px-2 py-1 text-sm leading-snug no-underline border-l-4 hover:-translate-y-0.5 hover:shadow-lg transition ${it.cancelado ? 'line-through opacity-60' : ''}`}
       style={{ background: t.fondo, borderLeftColor: t.borde, color: t.letra, borderStyle: porConfirmar ? 'dashed' : 'solid' }}>
       <span className="font-bold">{it.hora ? `${it.hora.split(' a ')[0]} ` : ''}{t.texto}</span>
       <span className="block text-[#16244F] font-semibold truncate">{it.empresa}</span>
@@ -209,7 +209,7 @@ function Detalle({ it }: { it: Item }) {
   const porConfirmar = it.tipo === 'evento' && !it.confirmado;
   return (
     <Link to={`/panel/empresas/${it.eventoId}`}
-      className={`bg-white rounded-xl border border-[#DCE1EE] border-l-[6px] p-4 flex flex-col gap-1 no-underline text-inherit hover:opacity-80 ${it.cancelado ? 'opacity-60' : ''}`}
+      className={`bg-white rounded-2xl border border-[#E5E7EB] shadow-[0_2px_12px_rgba(0,0,0,0.05)] border-l-[6px] p-4 flex flex-col gap-1 no-underline text-inherit hover:-translate-y-0.5 hover:shadow-lg transition ${it.cancelado ? 'opacity-60' : ''}`}
       style={{ borderLeftColor: t.borde }}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-full px-3 py-0.5 text-sm font-bold" style={{ background: t.fondo, color: t.letra }}>{t.texto}</span>
@@ -218,11 +218,11 @@ function Detalle({ it }: { it: Item }) {
         {it.hora && <span className="font-bold">{it.hora}</span>}
       </div>
       <p className="font-extrabold text-[19px] leading-snug">{it.empresa}</p>
-      <p className="text-base text-[#5B6584]">{titulo(it)}{it.tipo !== 'evento' && it.evento ? ` · ${it.evento}` : ''}</p>
+      <p className="text-base text-[#6B7280]">{titulo(it)}{it.tipo !== 'evento' && it.evento ? ` · ${it.evento}` : ''}</p>
       {it.asociacion && <p className="text-base">Con: <b>{it.asociacion}</b></p>}
       {it.lugar && <p className="text-base">Lugar: {it.lugar}</p>}
       {(it.acompanante || it.responsable) && (
-        <p className="text-sm text-[#5B6584]">
+        <p className="text-sm text-[#6B7280]">
           {[it.acompanante && `Acompaña: ${it.acompanante}`, it.responsable && `Responsable: ${it.responsable}`].filter(Boolean).join(' · ')}
         </p>
       )}

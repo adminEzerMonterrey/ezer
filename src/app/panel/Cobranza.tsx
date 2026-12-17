@@ -93,24 +93,24 @@ export function Cobranza() {
             onCambio={(v) => cambiar('anio', v === anioActual ? null : v)} />
         </BarraFiltros>
 
-        {error && <p role="alert" className="bg-[#FDE3DD] text-[#9E2A10] rounded-lg px-4 py-3">{error}</p>}
-        {cargando && !datos && <p className="text-[#5B6584]">Cargando…</p>}
+        {error && <p role="alert" className="bg-[#FDE3DD] text-[#9E2A10] rounded-2xl px-4 py-3">{error}</p>}
+        {cargando && !datos && <p className="text-[#6B7280]">Cargando…</p>}
 
         {datos && (
           <>
             {/* Resumen */}
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="bg-white rounded-xl border border-[#DCE1EE] p-4">
-                <p className="text-base text-[#5B6584]">Por cobrar (cotizado, por pagar y por verificar)</p>
+              <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-[0_2px_12px_rgba(0,0,0,0.05)] p-4">
+                <p className="text-base text-[#6B7280]">Por cobrar (cotizado, por pagar y por verificar)</p>
                 <p className="text-3xl font-extrabold">{pesos(porCobrar)}</p>
               </div>
-              <div className="bg-white rounded-xl border border-[#DCE1EE] p-4">
-                <p className="text-base text-[#5B6584]">Cobrado en {datos.anio}</p>
+              <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-[0_2px_12px_rgba(0,0,0,0.05)] p-4">
+                <p className="text-base text-[#6B7280]">Cobrado en {datos.anio}</p>
                 <p className="text-3xl font-extrabold text-[#1F6B42]">{pesos(datos.totales.pagado.monto)}</p>
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-4 text-base text-[#5B6584]">
+            <div className="flex flex-wrap gap-4 text-base text-[#6B7280]">
               {(['verde', 'amarillo', 'rojo'] as const).map((c) => (
                 <span key={c} className="flex items-center gap-2">
                   <span className="w-3 h-3 rounded-full" style={{ background: COLORES[c].punto }} />
@@ -123,7 +123,7 @@ export function Cobranza() {
             <div className="flex gap-2 overflow-x-auto lg:hidden">
               {datos.columnas.map((c, i) => (
                 <button key={c.id} onClick={() => setColMovil(i)} aria-pressed={colMovil === i}
-                  className={`whitespace-nowrap rounded-full px-4 py-2 border ${colMovil === i ? 'bg-[#1A2E6C] text-white border-[#1A2E6C]' : 'bg-white border-[#BFC6D9]'}`}>
+                  className={`whitespace-nowrap rounded-full px-4 py-2 border ${colMovil === i ? 'bg-[#1A2E6C] text-white border-[#1A2E6C]' : 'bg-white border-[#D1D5DB]'}`}>
                   {c.nombre} ({visibles.filter((t) => t.columna === c.id).length})
                 </button>
               ))}
@@ -135,17 +135,17 @@ export function Cobranza() {
                   .sort((a, b) => col.id === 'pagado' ? String(b.pagadoEl).localeCompare(String(a.pagadoEl)) : b.dias - a.dias);
                 const suma = lista.reduce((a, t) => a + (t.monto || 0), 0);
                 return (
-                  <section key={col.id} className={`${colMovil === i ? '' : 'hidden'} lg:block`}>
+                  <section key={col.id} className={`${colMovil === i ? '' : 'hidden'} lg:block bg-white/60 rounded-3xl border border-white p-3`}>
                     <h2 className={`border-t-4 pt-2 mb-3 ${col.id === 'porVerificar' ? 'border-[#E8401C]' : 'border-[#1A2E6C]'}`}>
                       <span className="flex items-baseline justify-between">
                         <span className="text-xl font-extrabold">{col.nombre}</span>
-                        <span className="text-base text-[#5B6584]">{lista.length}</span>
+                        <span className="text-base text-[#6B7280]">{lista.length}</span>
                       </span>
                       <span className="block font-bold">{pesos(suma)}</span>
-                      <span className="block text-base text-[#5B6584] leading-snug">{col.espera}</span>
+                      <span className="block text-base text-[#6B7280] leading-snug">{col.espera}</span>
                     </h2>
                     <div className="flex flex-col gap-3">
-                      {lista.length === 0 && <p className="text-base text-[#5B6584]">Nada aquí.</p>}
+                      {lista.length === 0 && <p className="text-base text-[#6B7280]">Nada aquí.</p>}
                       {lista.map((t) => <TarjetaCobro key={t.id} t={t} />)}
                     </div>
                   </section>
@@ -153,7 +153,7 @@ export function Cobranza() {
               })}
             </div>
 
-            <p className="text-sm text-[#5B6584]">
+            <p className="text-sm text-[#6B7280]">
               Datos de Airtable; se actualizan solos cada minuto. Última vez: {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })} ·
               El monto es el total de la cotización (incluye el curso si lo lleva). No se muestran datos fiscales.
             </p>
@@ -168,18 +168,18 @@ function TarjetaCobro({ t }: { t: Cobro }) {
   const c = COLORES[t.color];
   const pagado = t.columna === 'pagado';
   return (
-    <article className={`bg-white rounded-xl border border-[#DCE1EE] border-l-[6px] p-4 flex flex-col gap-2 ${t.cancelado ? 'opacity-60' : ''}`}
+    <article className={`bg-white rounded-2xl border border-[#E5E7EB] shadow-[0_2px_12px_rgba(0,0,0,0.05)] border-l-[6px] p-4 flex flex-col gap-2 ${t.cancelado ? 'opacity-60' : ''}`}
       style={{ borderLeftColor: c.punto }}>
-      <Link to={`/panel/empresas/${t.id}`} className="flex flex-col gap-1 no-underline text-inherit hover:opacity-80">
+      <Link to={`/panel/empresas/${t.id}`} className="flex flex-col gap-1 no-underline text-inherit hover:-translate-y-0.5 hover:shadow-lg transition">
         <div className="flex items-start justify-between gap-2">
           <p className="font-extrabold text-[19px] leading-snug">{t.empresa}</p>
           <span className="shrink-0 rounded-full px-3 py-0.5 text-sm font-bold" style={{ background: c.fondo, color: c.texto }}>
             {t.cancelado ? 'Cancelado' : t.texto}
           </span>
         </div>
-        {t.evento && <p className="text-base text-[#5B6584] leading-snug">{t.evento}</p>}
+        {t.evento && <p className="text-base text-[#6B7280] leading-snug">{t.evento}</p>}
         <p className="text-xl font-extrabold">{pesos(t.monto)}</p>
-        <p className="text-sm text-[#5B6584]">
+        <p className="text-sm text-[#6B7280]">
           {[t.folio, pagado ? `Pagado el ${fechaCorta(t.pagadoEl)}` : `${t.dias} ${t.dias === 1 ? 'día' : 'días'} esperando`,
             t.fechaEvento && `Evento: ${fechaCorta(t.fechaEvento)}`, t.responsable].filter(Boolean).join(' · ')}
         </p>
@@ -194,7 +194,7 @@ function TarjetaCobro({ t }: { t: Cobro }) {
       </div>
       {t.liga && (
         <a href={t.liga} target="_blank" rel="noreferrer"
-          className="flex items-center justify-center gap-2 bg-[#E8401C] text-white rounded-lg py-2 font-bold">
+          className="flex items-center justify-center gap-2 bg-[#E8401C] hover:bg-[#1A2E6C] transition-colors text-white rounded-full py-2 font-bold">
           Confirmar pago en Airtable <ExternalLink size={18} />
         </a>
       )}

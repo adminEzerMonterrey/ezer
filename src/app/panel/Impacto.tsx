@@ -66,8 +66,8 @@ export function Impacto() {
             onCambio={(v) => cambiar('anio', v === anioActual ? null : v)} />
         </BarraFiltros>
 
-        {error && <p role="alert" className="bg-[#FDE3DD] text-[#9E2A10] rounded-lg px-4 py-3">{error}</p>}
-        {cargando && !datos && <p className="text-[#5B6584]">Cargando…</p>}
+        {error && <p role="alert" className="bg-[#FDE3DD] text-[#9E2A10] rounded-2xl px-4 py-3">{error}</p>}
+        {cargando && !datos && <p className="text-[#6B7280]">Cargando…</p>}
 
         {datos && t && (
           <>
@@ -106,7 +106,7 @@ export function Impacto() {
               <TablaGrupo titulo="Por asociación" filas={datos.porAsociacion} />
             </div>
 
-            <p className="text-sm text-[#5B6584]">
+            <p className="text-sm text-[#6B7280]">
               Cuenta los eventos en fase “Evento realizado” o “Cerrado” con fecha en {datos.anio}. Horas = voluntarios × horas por voluntario.
               La calificación pesa más los eventos con más respuestas. Se actualiza solo cada minuto; última vez: {new Date(datos.actualizado).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}
             </p>
@@ -119,9 +119,9 @@ export function Impacto() {
 
 function Cifra({ valor, texto, grande }: { valor: string; texto: string; grande?: boolean }) {
   return (
-    <div className="bg-white rounded-xl border border-[#DCE1EE] p-4">
+    <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-[0_2px_12px_rgba(0,0,0,0.05)] p-4">
       <p className={`${grande ? 'text-4xl' : 'text-2xl'} font-extrabold leading-tight`}>{valor}</p>
-      <p className="text-base text-[#5B6584]">{texto}</p>
+      <p className="text-base text-[#6B7280]">{texto}</p>
     </div>
   );
 }
@@ -132,11 +132,11 @@ function HorasPorMes({ meses, anio }: { meses: Respuesta['meses']; anio: string 
   const max = Math.max(...meses.map((m) => m.horas), 1);
   const ALTO = 220;
   return (
-    <section className="bg-white rounded-xl border border-[#DCE1EE] p-4">
+    <section className="bg-white rounded-2xl border border-[#E5E7EB] shadow-[0_2px_12px_rgba(0,0,0,0.05)] p-4">
       <h2 className="text-xl font-extrabold">Horas de voluntariado por mes</h2>
-      <p className="text-base text-[#5B6584] mb-3">{anio}</p>
+      <p className="text-base text-[#6B7280] mb-3">{anio}</p>
       <div className="relative">
-        <div className="grid grid-cols-12 gap-[2px] items-end border-b border-[#BFC6D9]" style={{ height: ALTO + 28 }}>
+        <div className="grid grid-cols-12 gap-[2px] items-end border-b border-[#D1D5DB]" style={{ height: ALTO + 28 }}>
           {meses.map((m, i) => {
             const h = m.horas ? Math.max(4, (m.horas / max) * ALTO) : 0;
             return (
@@ -151,7 +151,7 @@ function HorasPorMes({ meses, anio }: { meses: Respuesta['meses']; anio: string 
             );
           })}
         </div>
-        <div className="grid grid-cols-12 gap-[2px] text-center text-base text-[#5B6584] mt-1">
+        <div className="grid grid-cols-12 gap-[2px] text-center text-base text-[#6B7280] mt-1">
           {MESES.map((m) => <span key={m}>{m}</span>)}
         </div>
         {activo !== null && (
@@ -166,12 +166,12 @@ function HorasPorMes({ meses, anio }: { meses: Respuesta['meses']; anio: string 
 
 function TablaGrupo({ titulo, filas }: { titulo: string; filas: Grupo[] }) {
   return (
-    <section className="bg-white rounded-xl border border-[#DCE1EE] p-4 overflow-x-auto">
+    <section className="bg-white rounded-2xl border border-[#E5E7EB] shadow-[0_2px_12px_rgba(0,0,0,0.05)] p-4 overflow-x-auto">
       <h2 className="text-xl font-extrabold mb-2">{titulo}</h2>
-      {filas.length === 0 ? <p className="text-[#5B6584]">Sin eventos realizados.</p> : (
+      {filas.length === 0 ? <p className="text-[#6B7280]">Sin eventos realizados.</p> : (
         <table className="w-full text-base">
           <thead>
-            <tr className="text-left text-[#5B6584] border-b border-[#DCE1EE]">
+            <tr className="text-left text-[#6B7280] border-b border-[#E5E7EB]">
               <th className="py-2 pr-2 font-semibold">Nombre</th>
               <th className="py-2 px-2 font-semibold text-right">Eventos</th>
               <th className="py-2 px-2 font-semibold text-right">Voluntarios</th>
@@ -181,7 +181,7 @@ function TablaGrupo({ titulo, filas }: { titulo: string; filas: Grupo[] }) {
           </thead>
           <tbody>
             {filas.map((f) => (
-              <tr key={f.nombre} className="border-b border-[#EEF0F6] last:border-0">
+              <tr key={f.nombre} className="border-b border-[#EEF2FF] last:border-0">
                 <td className="py-2 pr-2 font-semibold">{f.nombre}</td>
                 <td className="py-2 px-2 text-right tabular-nums">{f.eventos}</td>
                 <td className="py-2 px-2 text-right tabular-nums">{n(f.voluntarios)}</td>
