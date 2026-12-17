@@ -446,7 +446,7 @@ export function ImportEventsButton({ onEventsImported }: { onEventsImported: () 
                     />
                     <label 
                       htmlFor={`file-upload-${index}`}
-                      style={{ display: 'inline-block', padding: '8px 12px', backgroundColor: eventImages[index] ? '#EEF2FF' : '#F3F4F6', color: eventImages[index] ? '#4F46E5' : '#374151', border: '1px solid', borderColor: eventImages[index] ? '#C7D2FE' : '#D1D5DB', borderRadius: '6px', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'background 0.2s', textAlign: 'center', minWidth: '130px' }}
+                      style={{ display: 'inline-block', padding: '8px 12px', backgroundColor: eventImages[index] ? '#EEF2FF' : '#F3F4F6', color: eventImages[index] ? '#1A2E6C' : '#374151', border: '1px solid', borderColor: eventImages[index] ? '#C7D2FE' : '#D1D5DB', borderRadius: '6px', fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'background 0.2s', textAlign: 'center', minWidth: '130px' }}
                     >
                       {eventImages[index] ? 'Cambiar imagen' : '📎 Subir imagen'}
                     </label>

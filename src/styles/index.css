@@ -46,3 +46,38 @@
 .btn-slide:hover::before {
  width: 100%;
 }
+
+/* Panel › vistas del sitio web (Eventos, Aliados, Estadísticas, Configuración).
+   Los formularios traen estilos en línea; aquí se alinean con la página (por eso !important). */
+.panel-sitio { color: #16244F; font-size: 16px; }
+.panel-sitio h3 { font-weight: 800 !important; color: #1A2E6C !important; }
+.panel-sitio label { font-size: 15px !important; }
+.panel-sitio input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.panel-sitio select,
+.panel-sitio textarea {
+  border-radius: 12px !important;
+  border: 1.5px solid #E5E7EB !important;
+  padding: 10px 14px !important;
+  font-size: 16px !important;
+  background-color: #FFFFFF;
+  transition: border-color .15s, box-shadow .15s;
+}
+.panel-sitio input[type="file"] { border-radius: 12px !important; border: 1.5px dashed #D1D5DB !important; padding: 10px 14px !important; background: #F8FAFC; }
+.panel-sitio input:focus, .panel-sitio select:focus, .panel-sitio textarea:focus {
+  outline: none; border-color: #1A2E6C !important; box-shadow: 0 0 0 3px #EEF2FF;
+}
+.panel-sitio input[type="checkbox"] { accent-color: #E8401C; }
+.panel-sitio button { border-radius: 9999px !important; transition: background-color .15s, box-shadow .15s, transform .15s; }
+.panel-sitio button:not(:disabled):hover { box-shadow: 0 4px 12px rgba(26, 46, 108, .15); }
+.panel-sitio table { border-collapse: separate !important; border-spacing: 0; }
+.panel-sitio th {
+  background: #F8FAFC !important; color: #1A2E6C !important;
+  font-size: 13px !important; font-weight: 800 !important; text-transform: uppercase; letter-spacing: .05em;
+}
+.panel-sitio td { font-size: 15px; }
+.panel-sitio tbody tr { transition: background-color .15s; }
+.panel-sitio tbody tr:hover { background: #F8FAFC; }
+.panel-sitio div[style*="border-radius: 12px"][style*="overflow: hidden"] { border-radius: 20px !important; }
+.panel-sitio div[style*="background-color: rgb(250, 250, 250)"] {
+  background: #FFFFFF !important; border-radius: 20px !important; box-shadow: 0 2px 12px rgba(0,0,0,.05);
+}

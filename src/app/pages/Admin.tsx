@@ -489,7 +489,7 @@ export function Admin({ seccion }: { seccion?: SeccionAdmin } = {}) {
       ) : <Navbar />}
 
       <div style={{ flex: 1, backgroundColor: embebido ? 'transparent' : '#FFFFFF' }} className={embebido ? 'py-6' : 'py-12'}>
-        <div className={embebido ? 'max-w-[1436px] mx-4 lg:mx-8 2xl:mx-auto bg-white rounded-3xl border border-[#E5E7EB] shadow-sm p-6 lg:p-8' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'}>
+        <div className={embebido ? 'panel-sitio max-w-[1436px] mx-4 lg:mx-8 2xl:mx-auto bg-white rounded-3xl border border-[#E5E7EB] shadow-sm p-6 lg:p-8' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'}>
           {embebido && activeTab === 'eventos' && (
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 20 }}>
               <button
@@ -572,9 +572,9 @@ export function Admin({ seccion }: { seccion?: SeccionAdmin } = {}) {
 
           {activeTab === 'configuracion' ? (
             <div style={{ maxWidth: 560 }}>
-              <div style={{ backgroundColor: '#F0F4FF', border: '1px solid #C7D2FE', borderRadius: 12, padding: '16px 20px', marginBottom: 28, display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+              <div style={{ background: 'linear-gradient(135deg, #EEF2FF 0%, #F8FAFC 50%, #FFF7ED 100%)', border: '1px solid #E5E7EB', borderRadius: 20, padding: '16px 20px', marginBottom: 28, display: 'flex', alignItems: 'flex-start', gap: 12 }}>
                 <span style={{ fontSize: 20 }}>⚙️</span>
-                <p style={{ color: '#3730A3', fontSize: 13, lineHeight: 1.6, margin: 0 }}>
+                <p style={{ color: '#1A2E6C', fontSize: 16, lineHeight: 1.6, margin: 0 }}>
                   Configura el correo electrónico al cual llegarán las notificaciones de los interesados en eventos.
                 </p>
               </div>
@@ -737,9 +737,9 @@ export function Admin({ seccion }: { seccion?: SeccionAdmin } = {}) {
             </div>
           ) : activeTab === 'estadisticas' ? (
             <div style={{ maxWidth: 560 }}>
-              <div style={{ backgroundColor: '#F0F4FF', border: '1px solid #C7D2FE', borderRadius: 12, padding: '16px 20px', marginBottom: 28, display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+              <div style={{ background: 'linear-gradient(135deg, #EEF2FF 0%, #F8FAFC 50%, #FFF7ED 100%)', border: '1px solid #E5E7EB', borderRadius: 20, padding: '16px 20px', marginBottom: 28, display: 'flex', alignItems: 'flex-start', gap: 12 }}>
                 <span style={{ fontSize: 20 }}>ℹ️</span>
-                <p style={{ color: '#3730A3', fontSize: 13, lineHeight: 1.6, margin: 0 }}>
+                <p style={{ color: '#1A2E6C', fontSize: 16, lineHeight: 1.6, margin: 0 }}>
                   Estos valores se muestran en la sección "Nuestro Impacto" de la página de inicio.
                   Los cambios se reflejan en tiempo real para todos los visitantes.
                 </p>
@@ -814,12 +814,12 @@ export function Admin({ seccion }: { seccion?: SeccionAdmin } = {}) {
             </div>
           ) : activeTab === 'eventos' ? (
             <>
-              <div style={{ backgroundColor: '#F0F4FF', border: '1px solid #C7D2FE', borderRadius: 12, padding: '24px', marginBottom: 24 }}>
+              <div style={{ background: 'linear-gradient(135deg, #EEF2FF 0%, #F8FAFC 50%, #FFF7ED 100%)', border: '1px solid #E5E7EB', borderRadius: 20, padding: '24px', marginBottom: 24 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, flexWrap: 'wrap' }}>
                   <h3 style={{ color: '#1A2E6C', fontSize: 20, fontWeight: 800, margin: 0 }}>📤 Importar eventos desde Excel</h3>
                   <span style={{ backgroundColor: '#1A2E6C', color: '#FFFFFF', fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 20 }}>Recomendado</span>
                 </div>
-                <p style={{ color: '#3730A3', fontSize: 14, lineHeight: 1.6, margin: '0 0 16px', maxWidth: 620 }}>
+                <p style={{ color: '#1A2E6C', fontSize: 16, lineHeight: 1.6, margin: '0 0 16px', maxWidth: 620 }}>
                   La forma más rápida de cargar eventos: descarga la plantilla, llénala y súbela. Puedes registrar muchos eventos a la vez.
                 </p>
                 <ImportEventsButton onEventsImported={loadEvents} />
@@ -892,10 +892,10 @@ export function Admin({ seccion }: { seccion?: SeccionAdmin } = {}) {
                           <td style={{ padding: '16px', textAlign: 'center' }}>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'center' }}>
                               {event.flyer_url ? (
-                                <a href={event.flyer_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: '12px', color: '#3B82F6', textDecoration: 'underline' }}>Flyer</a>
+                                <a href={event.flyer_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: '14px', color: '#E8401C', fontWeight: 700, textDecoration: 'underline' }}>Flyer</a>
                               ) : <span style={{ fontSize: '12px', color: '#9CA3AF' }}>-</span>}
                               {event.ficha_tecnica_url ? (
-                                <a href={event.ficha_tecnica_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: '12px', color: '#3B82F6', textDecoration: 'underline' }}>Ficha</a>
+                                <a href={event.ficha_tecnica_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: '14px', color: '#E8401C', fontWeight: 700, textDecoration: 'underline' }}>Ficha</a>
                               ) : <span style={{ fontSize: '12px', color: '#9CA3AF' }}>-</span>}
                             </div>
                           </td>
@@ -905,7 +905,7 @@ export function Admin({ seccion }: { seccion?: SeccionAdmin } = {}) {
                                 setEditingEvent(event);
                                 setIsEditDialogOpen(true);
                               }}
-                              style={{ backgroundColor: 'transparent', border: 'none', color: '#3B82F6', cursor: 'pointer', padding: '4px', marginRight: '8px' }}
+                              style={{ backgroundColor: 'transparent', border: 'none', color: '#1A2E6C', cursor: 'pointer', padding: '4px', marginRight: '8px' }}
                               title="Editar evento"
                             >
                               <Pencil size={18} />
@@ -1000,7 +1000,7 @@ export function Admin({ seccion }: { seccion?: SeccionAdmin } = {}) {
           if (!open) setEditingEvent(null);
         }}
       >
-        <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className={`sm:max-w-[700px] max-h-[90vh] overflow-y-auto rounded-3xl ${embebido ? 'panel-sitio' : ''}`}>
           <DialogHeader>
             <DialogTitle style={{ color: '#1A2E6C', fontSize: '20px', fontWeight: 800 }}>Actualizar Evento</DialogTitle>
             <DialogDescription>
@@ -1033,7 +1033,7 @@ export function Admin({ seccion }: { seccion?: SeccionAdmin } = {}) {
           if (!open) setDeleteTarget(null);
         }}
       >
-        <DialogContent className="sm:max-w-[440px]">
+        <DialogContent className={`sm:max-w-[440px] rounded-3xl ${embebido ? 'panel-sitio' : ''}`}>
           <DialogHeader>
             <DialogTitle style={{ color: '#B91C1C', fontSize: '18px', fontWeight: 800 }}>
               {deleteTarget?.type === 'partner' ? '¿Seguro que deseas eliminar esta empresa aliada?' : '¿Seguro que deseas eliminar este evento?'}
