@@ -488,8 +488,8 @@ export function Admin({ seccion }: { seccion?: SeccionAdmin } = {}) {
         <Encabezado titulo={TITULOS[activeTab]} cargando={eventsLoading || partnersLoading || statsLoading} onActualizar={recargar} />
       ) : <Navbar />}
 
-      <div style={{ flex: 1, backgroundColor: embebido ? '#F6F7FB' : '#FFFFFF' }} className={embebido ? 'py-6' : 'py-12'}>
-        <div className={embebido ? 'max-w-[1500px] mx-auto px-4' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'}>
+      <div style={{ flex: 1, backgroundColor: embebido ? 'transparent' : '#FFFFFF' }} className={embebido ? 'py-6' : 'py-12'}>
+        <div className={embebido ? 'max-w-[1436px] mx-4 lg:mx-8 2xl:mx-auto bg-white rounded-3xl border border-[#E5E7EB] shadow-sm p-6 lg:p-8' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'}>
           {embebido && activeTab === 'eventos' && (
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 20 }}>
               <button

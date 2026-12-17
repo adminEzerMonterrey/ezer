@@ -100,10 +100,10 @@ export function Calendario() {
   const diasConAlgo = [...porDia.keys()].sort();
 
   return (
-    <main className="min-h-screen bg-[#F6F7FB] text-[#16244F] text-[18px] leading-relaxed">
+    <main className="min-h-screen text-[#16244F] text-[18px] leading-relaxed">
       <Encabezado titulo="Calendario" cargando={cargando} onActualizar={() => cargar(true)} />
 
-      <div className="max-w-[1500px] mx-auto px-4 py-5 flex flex-col gap-4">
+      <div className="max-w-[1500px] mx-auto px-4 lg:px-8 py-5 flex flex-col gap-4">
         {/* Mes */}
         <div className="flex flex-wrap items-center gap-3">
           <button onClick={() => cambiar('mes', moverMes(mes, -1))} aria-label="Mes anterior"

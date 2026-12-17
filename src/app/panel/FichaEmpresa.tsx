@@ -55,8 +55,8 @@ export function FichaEmpresa() {
   ] : [];
 
   return (
-    <main className="min-h-screen bg-[#F6F7FB] text-[#16244F] text-[18px] leading-relaxed">
-      <div className="max-w-[1100px] mx-auto px-4 py-5 flex flex-col gap-5">
+    <main className="min-h-screen text-[#16244F] text-[18px] leading-relaxed">
+      <div className="max-w-[1100px] mx-auto px-4 lg:px-8 py-6 lg:py-8 flex flex-col gap-5">
         <Link to="/panel/empresas" className="flex items-center gap-2 text-[#1A2E6C] font-semibold w-fit">
           <ArrowLeft size={22} /> Volver al tablero
         </Link>

@@ -81,10 +81,10 @@ function TableroPanel({ tipo }: { tipo: Tipo }) {
     : etapa !== null && datos ? `Etapa: ${datos.etapas[Number(etapa)]?.n ?? ''}` : '';
 
   return (
-    <main className="min-h-screen bg-[#F6F7FB] text-[#16244F] text-[18px] leading-relaxed">
+    <main className="min-h-screen text-[#16244F] text-[18px] leading-relaxed">
       <Encabezado titulo={`Panel de ${tipo === 'empresas' ? 'Empresas' : 'Asociaciones'}`} cargando={cargando} onActualizar={() => cargar(true)} />
 
-      <div className="max-w-[1500px] mx-auto px-4 py-5 flex flex-col gap-4">
+      <div className="max-w-[1500px] mx-auto px-4 lg:px-8 py-5 flex flex-col gap-4">
         <BarraFiltros
           activos={[meToca, buscar, paso !== null || etapa !== null, pruebas].filter(Boolean).length}
           onLimpiar={() => setParams(new URLSearchParams(), { replace: true })}

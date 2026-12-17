@@ -54,10 +54,10 @@ export function Impacto() {
   const t = datos?.totales;
 
   return (
-    <main className="min-h-screen bg-[#F6F7FB] text-[#16244F] text-[18px] leading-relaxed">
+    <main className="min-h-screen text-[#16244F] text-[18px] leading-relaxed">
       <Encabezado titulo="Impacto" cargando={cargando} onActualizar={() => cargar(true)} />
 
-      <div className="max-w-[1500px] mx-auto px-4 py-5 flex flex-col gap-5">
+      <div className="max-w-[1500px] mx-auto px-4 lg:px-8 py-5 flex flex-col gap-5">
         <BarraFiltros
           activos={[anio !== anioActual, pruebas].filter(Boolean).length}
           onLimpiar={() => setParams(new URLSearchParams(), { replace: true })}

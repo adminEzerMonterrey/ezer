@@ -77,10 +77,10 @@ export function Cobranza() {
   const porCobrar = datos ? datos.totales.cotizada.monto + datos.totales.porPagar.monto + datos.totales.porVerificar.monto : 0;
 
   return (
-    <main className="min-h-screen bg-[#F6F7FB] text-[#16244F] text-[18px] leading-relaxed">
+    <main className="min-h-screen text-[#16244F] text-[18px] leading-relaxed">
       <Encabezado titulo="Cobranza" cargando={cargando} onActualizar={() => cargar(true)} />
 
-      <div className="max-w-[1500px] mx-auto px-4 py-5 flex flex-col gap-4">
+      <div className="max-w-[1500px] mx-auto px-4 lg:px-8 py-5 flex flex-col gap-4">
         <BarraFiltros
           activos={[buscar, anio !== anioActual, cancelados, pruebas].filter(Boolean).length}
           onLimpiar={() => setParams(new URLSearchParams(), { replace: true })}
