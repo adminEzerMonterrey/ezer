@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode, type FormEvent } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
+import { MenuLateral } from './MenuLateral';
 
 // Pide iniciar sesión (misma cuenta que /admin) antes de mostrar el panel.
 export function PanelGuard({ children }: { children: ReactNode }) {
@@ -44,14 +45,19 @@ export function PanelGuard({ children }: { children: ReactNode }) {
   };
 
   if (estado === 'cargando') return <div className="min-h-screen bg-[#F6F7FB]" />;
-  if (estado === 'dentro') return <>{children}</>;
+  if (estado === 'dentro') return (
+    <div className="lg:flex min-h-screen bg-[#F6F7FB]">
+      <MenuLateral />
+      <div className="flex-1 min-w-0">{children}</div>
+    </div>
+  );
 
   return (
     <main className="min-h-screen bg-[#F6F7FB] flex items-center justify-center p-4 text-[18px]">
       <form onSubmit={entrar} className="w-full max-w-[420px] bg-white rounded-2xl border border-[#DCE1EE] p-8 flex flex-col gap-5">
         <div>
           <p className="text-sm font-bold tracking-widest uppercase text-[#E8401C]">EZER · Voluntariado</p>
-          <h1 className="text-3xl font-extrabold text-[#1A2E6C] mt-1">Panel de Empresas</h1>
+          <h1 className="text-3xl font-extrabold text-[#1A2E6C] mt-1">Panel de Voluntariado</h1>
           <p className="text-[#5B6584] mt-2">Entra con tu correo y contraseña de EZER.</p>
         </div>
         <label className="flex flex-col gap-1 font-semibold text-[#16244F]">

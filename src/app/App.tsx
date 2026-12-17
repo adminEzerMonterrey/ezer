@@ -24,6 +24,7 @@ const TableroEmpresas = lazy(() => import("./panel/TableroEmpresas").then((m) =>
 const TableroAsociaciones = lazy(() => import("./panel/TableroEmpresas").then((m) => ({ default: m.TableroAsociaciones })));
 const FichaEmpresa = lazy(() => import("./panel/FichaEmpresa").then((m) => ({ default: m.FichaEmpresa })));
 const FichaAsociacion = lazy(() => import("./panel/FichaAsociacion").then((m) => ({ default: m.FichaAsociacion })));
+const Inicio = lazy(() => import("./panel/Inicio").then((m) => ({ default: m.Inicio })));
 const Calendario = lazy(() => import("./panel/Calendario").then((m) => ({ default: m.Calendario })));
 const Cobranza = lazy(() => import("./panel/Cobranza").then((m) => ({ default: m.Cobranza })));
 const Impacto = lazy(() => import("./panel/Impacto").then((m) => ({ default: m.Impacto })));
@@ -223,7 +224,14 @@ export default function App() {
             </PanelGuard>
           </Suspense>
         } />
-        <Route path="/panel" element={<Navigate to="/panel/empresas" replace />} />
+        <Route path="/panel/inicio" element={
+          <Suspense fallback={<RouteFallback />}>
+            <PanelGuard>
+              <Inicio />
+            </PanelGuard>
+          </Suspense>
+        } />
+        <Route path="/panel" element={<Navigate to="/panel/inicio" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
